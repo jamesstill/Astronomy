@@ -19,22 +19,22 @@ namespace SquareWidget.Astronomy.Core.Tests
 
             GeocentricPosition g = GeocentricPositionCalculator.Calculate(datetime, PlanetName.Venus);
 
-            EquitorialCoordinates eqc = g.EquitorialCoordinates;
+            EquatorialCoordinates eqc = g.EquatorialCoordinates;
 
             RightAscension α = eqc.α;
-            SexigesimalAngle δ = eqc.δ;
+            SexagesimalAngle δ = eqc.δ;
 
             Assert.Equal(0.9108459564347563, g.Δt, 6);
             Assert.Equal(0.9109477126948372, g.Δa, 6);
 
             Assert.Equal(21, α.Hours);
             Assert.Equal(4, α.Minutes);
-            Assert.Equal(42.453052852001463, α.Seconds, tolerance);
+            Assert.Equal(42.452996106212595, α.Seconds, tolerance);
 
             Assert.True(δ.IsNegative);
             Assert.Equal(18, δ.Degrees);
             Assert.Equal(53, δ.Minutes);
-            Assert.Equal(12.09111502, δ.Seconds, tolerance);
+            Assert.Equal(12.06358081, δ.Seconds, tolerance);
         }
 
         [Fact]

@@ -19,7 +19,8 @@ namespace SquareWidget.Astronomy.Core.Calculators
             Moment moment = new(datetime);
             double T = moment.T;
 
-            Nutation n = NutationCalculator.Calculate(datetime);
+            Earth earth = new(moment);
+            Nutation n = earth.Nutation;
             Degrees ΔΨ = n.ΔΨ.ToDegrees();
             Degrees ε = n.ε.ToDegrees();
 
@@ -33,7 +34,6 @@ namespace SquareWidget.Astronomy.Core.Calculators
             Degrees β0 = new(90.0 - ι);
 
             // Earth's heliocentric longitude l0 for aberration (Meeus Ch. 45, Step 7)
-            Earth earth = new(moment);
             Radians l0 = earth.SphericalCoordinates.L;
             Radians l = λ.ToRadians();
             Radians b = β.ToRadians();
@@ -47,8 +47,8 @@ namespace SquareWidget.Astronomy.Core.Calculators
             EclipticalCoordinates ec = new(λ, β, ε);
             EclipticalCoordinates ec0 = new(λ0, β0, ε);
 
-            EquitorialCoordinates eqc = ec.ToΕquitorialCoordinates();
-            EquitorialCoordinates eqc0 = ec0.ToΕquitorialCoordinates();
+            EquatorialCoordinates eqc = ec.ToEquatorialCoordinates();
+            EquatorialCoordinates eqc0 = ec0.ToEquatorialCoordinates();
 
             Radians α = eqc.α.ToDegrees().ToRadians();
             Radians δ = eqc.δ.ToRadians();

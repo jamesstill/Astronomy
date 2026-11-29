@@ -22,7 +22,7 @@ namespace Astronomy.Tests
         public void DmsConstructor_DeterminesSignFromFirstNonZeroTerm(
             int degrees, int minutes, double seconds, bool expectedNegative)
         {
-            var angle = new SexigesimalAngle(degrees, minutes, seconds);
+            var angle = new SexagesimalAngle(degrees, minutes, seconds);
 
             Assert.Equal(expectedNegative, angle.IsNegative);
             if (expectedNegative)
@@ -44,7 +44,7 @@ namespace Astronomy.Tests
         {
             // 10° 14' 59.999999999" -> should carry to 10° 15' 0"
             double dd = 10.0 + (15.0 / 60.0) - 1e-12;
-            var angle = new SexigesimalAngle(dd);
+            var angle = new SexagesimalAngle(dd);
 
             Assert.Equal(10, angle.Degrees);
             Assert.Equal(15, angle.Minutes);
@@ -56,7 +56,7 @@ namespace Astronomy.Tests
         {
             // 0° 59' 59.999999999" -> should carry to 1° 0' 0"
             double dd = 1.0 - 1e-12;
-            var angle = new SexigesimalAngle(dd);
+            var angle = new SexagesimalAngle(dd);
 
             Assert.Equal(1, angle.Degrees);
             Assert.Equal(0, angle.Minutes);
@@ -67,7 +67,7 @@ namespace Astronomy.Tests
         public void DecimalDegreesConstructor_NegativeNearDegreeBoundary_PreservesSignAndCarries()
         {
             double dd = -(1.0 - 1e-12);
-            var angle = new SexigesimalAngle(dd);
+            var angle = new SexagesimalAngle(dd);
 
             Assert.True(angle.IsNegative);
             Assert.Equal(1, angle.Degrees);
@@ -85,7 +85,7 @@ namespace Astronomy.Tests
         public void ToString_FormatsExpectedDmsString(
             int degrees, int minutes, double seconds, string expected)
         {
-            var angle = new SexigesimalAngle(degrees, minutes, seconds);
+            var angle = new SexagesimalAngle(degrees, minutes, seconds);
 
             Assert.Equal(expected, angle.ToString());
         }

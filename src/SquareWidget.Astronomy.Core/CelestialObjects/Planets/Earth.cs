@@ -2,11 +2,16 @@
 using SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements;
 using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
+using ASCOM.Tools;
+using SquareWidget.Astronomy.Core.Models;
 
 namespace SquareWidget.Astronomy.Core.Planets
 {
     public class Earth : Planet
     {
+        public const double EquatorialRadiusMeters = 6378137.0;
+        public const double Flattening = 1.0 / 298.257223563;
+
         public Earth(Moment moment) : base(moment)
         {
             OrbitalElements = OrbitalElementsBuilder.Create(this);
@@ -67,28 +72,51 @@ namespace SquareWidget.Astronomy.Core.Planets
         }
 
         /// <summary>
-        /// Mean obliquity of the ecliptic (ε₀) per Meeus (22.3) (Laskar's formula)
+        /// Mean obliquity of the ecliptic (ε₀) using the IAU 2006 precession model.
         /// </summary>
-        public SexigesimalAngle MeanObliquity
+        public Radians MeanObliquity
         {
             get
             {
-                double U = Moment.T / 100.0;
+                Moment tt = Moment.ToTerrestrialTime();
+                double date1 = Math.Floor(tt.JDE);
+                double date2 = tt.JDE - date1;
 
-                // Laskar's polynomial terms in arcseconds
-                double arcseconds = U * (
-                    -4680.93 + U * (
-                        -1.55 + U * (
-                            1999.25 + U * (
-                                -51.38 + U * (
-                                    -249.67 + U * (
-                                        -39.05 + U * (
-                                            7.12 + U * (
-                                                27.87 + U * (
-                                                    5.79 + U * 2.45)))))))));
+                return new Radians(Sofa.Obl06(date1, date2));
+            }
+        }
 
-                double e0 = new SexigesimalAngle(23, 26, 21.448) + (arcseconds / 3600.0);
-                return new SexigesimalAngle(e0);
+        /// <summary>
+        /// Short-term oscillation in tilt and longitude using IAU 2000B model
+        /// </summary>
+        public Nutation Nutation
+        {
+            get
+            {
+                Moment tt = Moment.ToTerrestrialTime();
+                double date1 = Math.Floor(tt.JDE);
+                double date2 = tt.JDE - date1;
+                double dpsi = 0.0;
+                double deps = 0.0;
+
+                Sofa.Nut06a(date1, date2, ref dpsi, ref deps);
+
+                // Convert radians to decimal degrees
+                double longitude = dpsi * (180.0 / Math.PI);
+                double obliquity = deps * (180.0 / Math.PI);
+
+                SexagesimalAngle ΔΨ = new(longitude);
+                SexagesimalAngle Δε = new(obliquity);
+
+                double e = MeanObliquity.ToDegrees() + Δε.ToDecimalDegrees();
+                SexagesimalAngle ε = new(e);
+
+                return new Nutation
+                {
+                    ΔΨ = ΔΨ,
+                    Δε = Δε,
+                    ε = ε
+                };
             }
         }
     }

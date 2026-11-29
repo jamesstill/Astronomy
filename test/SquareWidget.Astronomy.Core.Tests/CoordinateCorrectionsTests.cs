@@ -1,3 +1,4 @@
+using SquareWidget.Astronomy.Core.Converters;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
 namespace SquareWidget.Astronomy.Core.Tests
@@ -48,11 +49,11 @@ namespace SquareWidget.Astronomy.Core.Tests
         public void AtmosphericRefraction_CorrectedCoordinatesRoundTripThroughEquatorialCoordinates()
         {
             Moment moment = new(2024, 3, 20, 12, 0);
-            SexigesimalAngle latitude = new(35.0);
-            SexigesimalAngle longitude = new(-105.0);
+            SexagesimalAngle latitude = new(35.0);
+            SexagesimalAngle longitude = new(-105.0);
             HorizontalCoordinates refracted = AtmosphericRefraction.Correct(new HorizontalCoordinates(20.0, 140.0, 23.4));
 
-            EquitorialCoordinates equatorial = refracted.ToEquitorialCoordinates(moment, latitude, longitude);
+            EquatorialCoordinates equatorial = refracted.ToEquatorialCoordinates(moment, latitude, longitude);
             HorizontalCoordinates roundTrip = new(moment, latitude, longitude, equatorial);
 
             Assert.Equal((double)refracted.h, (double)roundTrip.h, 10);
@@ -74,9 +75,9 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void TopocentricParallax_ZeroParallaxIsAnIdentityTransform()
         {
-            EquitorialCoordinates geocentric = new(new SexigesimalAngle(-12.5), new RightAscension(120.0), new Degrees(23.4));
+            EquatorialCoordinates geocentric = new(new SexagesimalAngle(-12.5), new RightAscension(120.0), new Degrees(23.4));
 
-            EquitorialCoordinates topocentric = TopocentricParallax.ToTopocentric(
+            EquatorialCoordinates topocentric = TopocentricParallax.ToTopocentric(
                 geocentric,
                 new Moment(2024, 1, 1, 0, 0),
                 new Degrees(45.0),
@@ -92,7 +93,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void TopocentricParallax_RejectsInvalidMoment()
         {
-            EquitorialCoordinates position = new(new SexigesimalAngle(0.0), new RightAscension(0.0), new Degrees(0.0));
+            EquatorialCoordinates position = new(new SexagesimalAngle(0.0), new RightAscension(0.0), new Degrees(0.0));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => TopocentricParallax.ToTopocentric(
                 position,
@@ -108,11 +109,11 @@ namespace SquareWidget.Astronomy.Core.Tests
         {
             Moment moment = new(2024, 1, 1, 0, 0);
             double rightAscension = (double)new SiderealTime(moment).GreenwichMean + 90.0;
-            EquitorialCoordinates geocentric = new(new SexigesimalAngle(0.0), new RightAscension(rightAscension), new Degrees(23.4));
+            EquatorialCoordinates geocentric = new(new SexagesimalAngle(0.0), new RightAscension(rightAscension), new Degrees(23.4));
 
-            EquitorialCoordinates smallerParallax = TopocentricParallax.ToTopocentric(
+            EquatorialCoordinates smallerParallax = TopocentricParallax.ToTopocentric(
                 geocentric, moment, new Degrees(0.0), new Degrees(0.0), 0.0, new Degrees(0.5));
-            EquitorialCoordinates largerParallax = TopocentricParallax.ToTopocentric(
+            EquatorialCoordinates largerParallax = TopocentricParallax.ToTopocentric(
                 geocentric, moment, new Degrees(0.0), new Degrees(0.0), 0.0, new Degrees(1.0));
             double smallerShift = Math.Abs(SignedAngleDifference(smallerParallax.α.ToDecimalDegrees(), geocentric.α.ToDecimalDegrees()));
             double largerShift = Math.Abs(SignedAngleDifference(largerParallax.α.ToDecimalDegrees(), geocentric.α.ToDecimalDegrees()));
@@ -133,7 +134,7 @@ namespace SquareWidget.Astronomy.Core.Tests
             double elevation,
             double parallax)
         {
-            EquitorialCoordinates position = new(new SexigesimalAngle(0.0), new RightAscension(0.0), new Degrees(0.0));
+            EquatorialCoordinates position = new(new SexagesimalAngle(0.0), new RightAscension(0.0), new Degrees(0.0));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => TopocentricParallax.ToTopocentric(
                 position,
@@ -142,6 +143,63 @@ namespace SquareWidget.Astronomy.Core.Tests
                 new Degrees(longitude),
                 elevation,
                 new Degrees(parallax)));
+        }
+
+        [Fact]
+        public void TopocentricDistance_AccountsForObserverPositionAlongLineOfSight()
+        {
+            Moment moment = new(2024, 1, 1, 0, 0);
+            EquatorialCoordinates position = new(
+                new SexagesimalAngle(0.0),
+                new RightAscension((double)new SiderealTime(moment).GreenwichMean),
+                new Degrees(0.0));
+
+            AstronomicalUnits topocentricDistance = TopocentricConverter.ToTopocentricDistance(
+                new AstronomicalUnits(1.0),
+                position,
+                moment,
+                new Degrees(0.0),
+                new Degrees(0.0),
+                0.0);
+
+            double expected = 1.0 - (6378137.0 / 149597870700.0);
+            Assert.Equal(expected, (double)topocentricDistance, 11);
+        }
+
+        [Fact]
+        public void TopocentricAngularDiameter_ScalesByInverseDistanceRatio()
+        {
+            Degrees result = TopocentricConverter.ToTopocentricAngularDiameter(
+                new Degrees(2.0),
+                new AstronomicalUnits(4.0),
+                new AstronomicalUnits(2.0));
+
+            Assert.Equal(4.0, (double)result);
+        }
+
+        [Theory]
+        [InlineData(0.0, 0.0, 0.0, 0.0)]
+        [InlineData(0.0, 0.0, 90.0, 90.0)]
+        [InlineData(0.0, 90.0, 90.0, 90.0)]
+        [InlineData(0.0, 0.0, 180.0, 180.0)]
+        public void TopocentricElongation_UsesSphericalCoordinateSeparation(
+            double firstRightAscension,
+            double firstDeclination,
+            double sunRightAscension,
+            double expectedSeparation)
+        {
+            EquatorialCoordinates body = new(
+                new SexagesimalAngle(firstDeclination),
+                new RightAscension(firstRightAscension),
+                new Degrees(0.0));
+            EquatorialCoordinates sun = new(
+                new SexagesimalAngle(0.0),
+                new RightAscension(sunRightAscension),
+                new Degrees(0.0));
+
+            Degrees elongation = TopocentricConverter.ToTopocentricElongation(body, sun);
+
+            Assert.Equal(expectedSeparation, (double)elongation, 10);
         }
 
         private static double SignedAngleDifference(double first, double second)

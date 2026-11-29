@@ -10,9 +10,9 @@ namespace SquareWidget.Astronomy.Core.Models
         public EclipticalCoordinates EclipticalCoordinates { get; set; }
 
         /// <summary>
-        /// Geocentric equitorial coordinates α and δ
+        /// Geocentric equatorial coordinates α and δ
         /// </summary>
-        public EquitorialCoordinates EquitorialCoordinates { get; set; }
+        public EquatorialCoordinates EquatorialCoordinates { get; set; }
 
         /// <summary>
         /// True distance from Earth in AU

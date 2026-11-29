@@ -7,16 +7,16 @@ namespace SquareWidget.Astronomy.Core.Models
         /// <summary>
         /// Nutation in Longitude
         /// </summary>
-        public SexigesimalAngle ΔΨ { get; set; }
+        public SexagesimalAngle ΔΨ { get; set; }
         
         /// <summary>
         /// Nutation in Obliquity
         /// </summary>
-        public SexigesimalAngle Δε { get; set; }
+        public SexagesimalAngle Δε { get; set; }
         
         /// <summary>
         /// Obliquity of the Ecliptic
         /// </summary>
-        public SexigesimalAngle ε { get; set; }
+        public SexagesimalAngle ε { get; set; }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using SquareWidget.Astronomy.Core.Planets;
 
 namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 {
@@ -7,15 +8,12 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
     /// </summary>
     public static class TopocentricParallax
     {
-        private const double EarthEquatorialRadiusMeters = 6378137.0;
-        private const double EarthFlatteningFactor = 0.99664719;
-
         /// <summary>
         /// Convert geocentric equatorial coordinates to topocentric equatorial coordinates.
         /// Horizontal parallax specifies the object's distance; observer longitude is east-positive.
         /// </summary>
-        public static EquitorialCoordinates ToTopocentric(
-            EquitorialCoordinates geocentric,
+        public static EquatorialCoordinates ToTopocentric(
+            EquatorialCoordinates geocentric,
             Moment moment,
             Degrees latitude,
             Degrees longitude,
@@ -46,7 +44,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
                 throw new ArgumentOutOfRangeException(nameof(longitude), "Longitude must be between -180 and 180 degrees.");
             }
 
-            if (elevationMeters <= -EarthEquatorialRadiusMeters)
+            if (elevationMeters <= -Earth.EquatorialRadiusMeters)
             {
                 throw new ArgumentOutOfRangeException(nameof(elevationMeters), "Elevation must be greater than the negative Earth equatorial radius.");
             }
@@ -74,11 +72,12 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 
             double parallax = parallaxDegrees * (Math.PI / 180.0);
 
-            double u = Math.Atan(EarthFlatteningFactor * Math.Tan(phi));
+            double earthPolarToEquatorialRadiusRatio = 1.0 - Earth.Flattening;
+            double u = Math.Atan(earthPolarToEquatorialRadiusRatio * Math.Tan(phi));
 
-            double heightRatio = elevationMeters / EarthEquatorialRadiusMeters;
+            double heightRatio = elevationMeters / Earth.EquatorialRadiusMeters;
 
-            double rhoSinPhi = EarthFlatteningFactor * Math.Sin(u) + heightRatio * Math.Sin(phi);
+            double rhoSinPhi = earthPolarToEquatorialRadiusRatio * Math.Sin(u) + heightRatio * Math.Sin(phi);
             double rhoCosPhi = Math.Cos(u) + heightRatio * Math.Cos(phi);
 
             double localSiderealTime = (double)new SiderealTime(moment).GreenwichMean
@@ -97,8 +96,8 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
                 Math.Cos(delta) - rhoCosPhi * Math.Sin(parallax) * Math.Cos(hourAngle));
 
             RightAscension rightAscension = new(new Radians(topocentricRightAscension).ToDegrees().ToReducedAngle());
-            SexigesimalAngle declination = new(new Radians(topocentricDeclination).ToDegrees());
-            return new EquitorialCoordinates(declination, rightAscension, geocentric.ε.ToDegrees());
+            SexagesimalAngle declination = new(new Radians(topocentricDeclination).ToDegrees());
+            return new EquatorialCoordinates(declination, rightAscension, geocentric.ε.ToDegrees());
         }
 
         private static void ValidateMoment(Moment moment)

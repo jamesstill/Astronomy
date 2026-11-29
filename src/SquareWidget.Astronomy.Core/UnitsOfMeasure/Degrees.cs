@@ -20,7 +20,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             this.value = radians.ToDegrees();
         }
 
-        public Degrees(SexigesimalAngle angle)
+        public Degrees(SexagesimalAngle angle)
         {
             value = angle;
         }

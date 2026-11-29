@@ -37,7 +37,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void Test_Sundial_London_UK()
         {
-            SexigesimalAngle latitude = new(51, 30, 26); // London UK
+            SexagesimalAngle latitude = new(51, 30, 26); // London UK
             Degrees d = latitude.ToDegrees();
 
             List<SundialAngle> hourAngles = SundialCalculator.Calculate(d);
@@ -63,7 +63,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void Test_Sundial_Corvallis_OR_USA()
         {
-            SexigesimalAngle latitude = new(44, 34, 11); // Corvallis OR USA
+            SexagesimalAngle latitude = new(44, 34, 11); // Corvallis OR USA
             Degrees d = latitude.ToDegrees();
 
             List<SundialAngle> hourAngles = SundialCalculator.Calculate(d);

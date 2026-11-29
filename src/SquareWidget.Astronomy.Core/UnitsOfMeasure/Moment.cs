@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using ASCOM.Tools;
 
 namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 {
@@ -149,14 +150,35 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         }
 
         /// <summary>
-        /// Converts this UTC moment to an estimated Terrestrial Time (TT) moment.
-        /// The conversion uses the library's year-based ΔT estimate (TT−UT1) and treats
-        /// UTC as UT1, so it is approximate and should not be used for precision timing.
+        /// Converts this moment to an estimated Terrestrial Time (TT) moment by adding the
+        /// library's year-based <c>DeltaT</c> offset (<c>TT - UT1</c>) to <see cref="JDE"/>.
+        /// Because this relies on an annual <c>DeltaT</c> table lookup rather than full
+        /// sub-daily Earth orientation/time-scale series, it is approximate and should not
+        /// be used where high-precision timing is required.
         /// </summary>
         public Moment ToTerrestrialTime()
         {
             double deltaTDays = DeltaT.GetValue(Year).TotalDays;
             return new Moment(JDE + deltaTDays);
+        }
+
+        /// <summary>
+        /// Returns the J2000.0 epoch moment at 12:00 TT.
+        /// </summary>
+        public static Moment GetJ2000Moment() => new(2000, 1, 1, 12, 0, 0);
+
+        /// <summary>
+        /// Splits a Julian Date into the two-part representation required by ASCOM SOFA methods.
+        /// </summary>
+        /// <param name="julianDate">The Julian Date to split.</param>
+        /// <returns>
+        /// A two-element array containing the integral Julian Date component followed by the fractional component.
+        /// Adding the elements reconstructs the original Julian Date with improved precision in SOFA calculations.
+        /// </returns>
+        public static double[] SplitJulianDate(double julianDate)
+        {
+            double date1 = Math.Floor(julianDate);
+            return new[] { date1, julianDate - date1 };
         }
 
         public double DayOfMonth =>
@@ -170,20 +192,26 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         {
             get
             {
+                if (IsGregorianDate())
+                {
+                    double mjdZero = 0;
+                    double mjd = 0;
+                    int status = Sofa.Cal2jd(Year, Month, Day, ref mjdZero, ref mjd);
+                    if (status >= 0)
+                    {
+                        double fractionOfDay = (Hour + (Minute / 60.0) + ((Second + Millisecond / 1000.0) / 3600.0)) / 24.0;
+                        return mjdZero + mjd + fractionOfDay;
+                    }
+                }
+
                 int Y = Year;
                 int M = Month;
-                double B = 0; // Julian calendar default
+                double B = 0;
 
                 if (M == 1 || M == 2)
                 {
                     Y -= 1;
                     M += 12;
-                }
-
-                if (IsGregorianDate())
-                {
-                    double A = Math.Floor(Y / 100.0);
-                    B = 2 - A + Math.Floor(A / 4.0);
                 }
 
                 return Math.Floor(365.25 * (Y + 4716))
