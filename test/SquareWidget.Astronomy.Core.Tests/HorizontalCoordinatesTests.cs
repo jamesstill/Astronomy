@@ -15,16 +15,16 @@ namespace SquareWidget.Astronomy.Core.Tests
 
             // Earth's obliquity of the ecliptic
             Earth earth = new(moment);
-            SexigesimalAngle ε = earth.MeanObliquity;
+            Degrees ε = earth.MeanObliquity.ToDegrees();
 
             // U.S. Naval Observatory
-            SexigesimalAngle L = new(77, 3, 56);   // longitude
-            SexigesimalAngle φ = new (38, 55, 17); // latitude
+            SexagesimalAngle L = new(77, 3, 56);   // longitude
+            SexagesimalAngle φ = new (38, 55, 17); // latitude
 
             // Venus apparent equatorial coordinates
             RightAscension α = new(23, 9, 16.641);
-            SexigesimalAngle δ = new(-6, 43, 11.61);
-            EquitorialCoordinates eqc = new(δ, α, ε.ToDegrees());
+            SexagesimalAngle δ = new(-6, 43, 11.61);
+            EquatorialCoordinates eqc = new(δ, α, ε);
 
             SiderealTime st = new(moment);
             RightAscension gmst = new(st.GreenwichMean);
@@ -36,19 +36,19 @@ namespace SquareWidget.Astronomy.Core.Tests
             HorizontalCoordinates hc = new(moment, φ, L, eqc);
 
             // convert the horizontal coordinates back into equatorial coordinates
-            EquitorialCoordinates eqc0 = hc.ToEquitorialCoordinates(moment, φ, L);
+            EquatorialCoordinates eqc0 = hc.ToEquatorialCoordinates(moment, φ, L);
 
             Assert.Equal(8, gmst.Hours);
             Assert.Equal(34, gmst.Minutes);
-            Assert.Equal(57.089578639717189, gmst.Seconds, tolerance);
+            Assert.Equal(57.092891255268654, gmst.Seconds, tolerance);
 
             Assert.Equal(8, gast.Hours);
             Assert.Equal(34, gast.Minutes);
-            Assert.Equal(56.85307350472101, gast.Seconds, tolerance);
-            Assert.Equal(64.35298018877666, H, tolerance);
+            Assert.Equal(56.856816623617448, gast.Seconds, tolerance);
+            Assert.Equal(64.352993991341464, H, tolerance);
 
-            Assert.Equal(15.1242627, hc.h, tolerance);
-            Assert.Equal(68.0342926, hc.A, tolerance);
+            Assert.Equal(15.124252778139956, hc.h, tolerance);
+            Assert.Equal(68.034302395848286, hc.A, tolerance);
 
             Assert.Equal(23, eqc0.α.Hours);
             Assert.Equal(9, eqc0.α.Minutes);

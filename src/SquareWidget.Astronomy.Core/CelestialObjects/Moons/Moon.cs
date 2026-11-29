@@ -31,9 +31,9 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Moons
     {
         private readonly Moment _moment;
         private readonly EclipticalCoordinates _geocentricEclipticalCoordinates;
-        private readonly EquitorialCoordinates _geocentricEquitorialCoordinates;
+        private readonly EquatorialCoordinates _geocentricEquatorialCoordinates;
         private readonly EclipticalCoordinates _apparentEclipticalCoordinates;
-        private readonly EquitorialCoordinates _apparentEquitorialCoordinates;
+        private readonly EquatorialCoordinates _apparentEquatorialCoordinates;
         private readonly double _geocentricDistanceKilometers;
         private readonly Degrees _horizontalParallax;
         private readonly Nutation _nutation;
@@ -54,9 +54,10 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Moons
                 new Degrees(latitudeDegrees).ToRadians(),
                 obliquity.ToRadians());
 
-            _geocentricEquitorialCoordinates = new EquitorialCoordinates(_geocentricEclipticalCoordinates);
+            _geocentricEquatorialCoordinates = new EquatorialCoordinates(_geocentricEclipticalCoordinates);
 
-            _nutation = NutationCalculator.Calculate(terrestrialTime.ToDateTime());
+            Earth earth = new Earth(terrestrialTime);
+            _nutation = earth.Nutation;
 
             double apparentLongitudeDegrees = longitudeDegrees + _nutation.ΔΨ.ToDecimalDegrees();
             _apparentEclipticalCoordinates = new EclipticalCoordinates(
@@ -64,7 +65,7 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Moons
                 new Degrees(latitudeDegrees).ToRadians(),
                 _nutation.ε.ToDegrees().ToRadians());
 
-            _apparentEquitorialCoordinates = new EquitorialCoordinates(_apparentEclipticalCoordinates);
+            _apparentEquatorialCoordinates = new EquatorialCoordinates (_apparentEclipticalCoordinates);
 
             _geocentricDistanceKilometers = distanceKilometers;
 
@@ -79,7 +80,7 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Moons
         /// <summary>
         /// Geocentric equatorial right ascension and declination, referred to the mean equinox of date.
         /// </summary>
-        public EquitorialCoordinates GeocentricEquitorialCoordinates => _geocentricEquitorialCoordinates;
+        public EquatorialCoordinates GeocentricEquatorialCoordinates => _geocentricEquatorialCoordinates;
 
         /// <summary>
         /// Apparent geocentric ecliptic longitude and latitude, corrected for nutation.
@@ -89,7 +90,7 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Moons
         /// <summary>
         /// Apparent geocentric equatorial right ascension and declination, corrected for nutation.
         /// </summary>
-        public EquitorialCoordinates ApparentEquitorialCoordinates => _apparentEquitorialCoordinates;
+        public EquatorialCoordinates ApparentEquatorialCoordinates => _apparentEquatorialCoordinates;
 
         /// <summary>
         /// Nutation used to derive the apparent coordinates.

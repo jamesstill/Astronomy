@@ -1,5 +1,5 @@
-﻿using SquareWidget.Astronomy.Core.Calculators;
-using SquareWidget.Astronomy.Core.Models;
+﻿using SquareWidget.Astronomy.Core.Models;
+using SquareWidget.Astronomy.Core.Planets;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
 namespace SquareWidget.Astronomy.Core.Tests
@@ -11,14 +11,16 @@ namespace SquareWidget.Astronomy.Core.Tests
         {
             double tolerance = 0.0001;
             DateTime datetime = new(1987, 4, 10);
-            Nutation n = NutationCalculator.Calculate(datetime);
+            Moment moment = new(datetime);
+            Earth earth = new(moment);
+            Nutation n = earth.Nutation;
 
             Assert.True(n.ΔΨ.IsNegative);
-            Assert.Equal(3.7878243500000002, n.ΔΨ.Seconds, tolerance);
-            Assert.Equal(9.44246538, n.Δε.Seconds, tolerance);
+            Assert.Equal(3.78096122, n.ΔΨ.Seconds, tolerance);
+            Assert.Equal(9.44544603, n.Δε.Seconds, tolerance);
             Assert.Equal(23, n.ε.Degrees);
             Assert.Equal(26, n.ε.Minutes);
-            Assert.Equal(36.84911283, n.ε.Seconds, 3);
+            Assert.Equal(36.81360997, n.ε.Seconds, 3);
         }
 
         [Fact]
@@ -26,14 +28,16 @@ namespace SquareWidget.Astronomy.Core.Tests
         {
             double tolerance = 0.0001;
             DateTime datetime = new(2024, 1, 11);
-            Nutation n = NutationCalculator.Calculate(datetime);
+            Moment moment = new(datetime);
+            Earth earth = new(moment);
+            Nutation n = earth.Nutation;
 
             Assert.True(n.ΔΨ.IsNegative);
-            Assert.Equal(4.9011384600000003, n.ΔΨ.Seconds, tolerance);
-            Assert.Equal(8.0097583199999995, n.Δε.Seconds, tolerance);
+            Assert.Equal(4.89973587, n.ΔΨ.Seconds, tolerance);
+            Assert.Equal(8.01648983, n.Δε.Seconds, tolerance);
             Assert.Equal(23, n.ε.Degrees);
             Assert.Equal(26, n.ε.Minutes);
-            Assert.Equal(18.2113702, n.ε.Seconds, 3);
+            Assert.Equal(18.16953452, n.ε.Seconds, 3);
         }
     }
 }

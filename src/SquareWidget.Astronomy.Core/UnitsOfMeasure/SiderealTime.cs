@@ -1,6 +1,7 @@
 ﻿using System;
-using SquareWidget.Astronomy.Core.Calculators;
+using ASCOM.Tools;
 using SquareWidget.Astronomy.Core.Models;
+using SquareWidget.Astronomy.Core.Planets;
 
 namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 {
@@ -27,15 +28,14 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         {
             get
             {
-                double JD = _moment.JDE;
-                double T = _moment.T;
+                double uta = Math.Floor(_moment.JDE);
+                double utb = _moment.JDE - uta;
+                Moment tt = _moment.ToTerrestrialTime();
+                double tta = Math.Floor(tt.JDE);
+                double ttb = tt.JDE - tta;
 
-                double result = 280.46061837
-                    + 360.98564736629 * (JD - 2451545.0)
-                    + (0.000387933 * T * T)
-                    - (T * T * T / 38710000.0);
-
-                return new Degrees(result).ToReducedAngle();
+                Radians gmst = new(Sofa.Gmst06(uta, utb, tta, ttb));
+                return gmst.ToDegrees().ToReducedAngle();
             }
         }
 
@@ -46,19 +46,21 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         {
             get
             {
-                Nutation n = NutationCalculator.Calculate(_moment.ToDateTime());
+                double uta = Math.Floor(_moment.JDE);
+                double utb = _moment.JDE - uta;
+                Moment tt = _moment.ToTerrestrialTime();
+                double tta = Math.Floor(tt.JDE);
+                double ttb = tt.JDE - tta;
 
-                // ΔΨ is stored in decimal degrees, so the equation of the equinoxes is in degrees.
-                double correction = n.ΔΨ * Math.Cos(n.ε.ToRadians());
-                double result = GreenwichMean + correction;
-                return new Degrees(result).ToReducedAngle();
+                Radians gast = new(Sofa.Gst06a(uta, utb, tta, ttb));
+                return gast.ToDegrees().ToReducedAngle();
             }
         }
 
         /// <summary>
         /// Given the observer's longitude (L), return the observer's Local Mean Sidereal Time (LMST).
         /// </summary>
-        public RightAscension ToLocalMean(SexigesimalAngle L)
+        public RightAscension ToLocalMean(SexagesimalAngle L)
         {
             Degrees result = new Degrees(GreenwichMean + L).ToReducedAngle();
             return new RightAscension(result);
@@ -67,7 +69,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         /// <summary>
         /// Given the observer's longitude (L), return the observer's Local Apparent Sidereal Time (LAST).
         /// </summary>
-        public RightAscension ToLocalApparent(SexigesimalAngle L)
+        public RightAscension ToLocalApparent(SexagesimalAngle L)
         {
             Degrees result = new Degrees(GreenwichApparent + L).ToReducedAngle();
             return new RightAscension(result);
@@ -78,7 +80,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         /// right ascension (α), return the local mean hour angle (H) in degrees [0, 360).
         /// H = GMST - L - α
         /// </summary>
-        public Degrees ToHourAngle(SexigesimalAngle L, RightAscension α)
+        public Degrees ToHourAngle(SexagesimalAngle L, RightAscension α)
         {
             double h = GreenwichMean - L.ToDecimalDegrees() - α.ToDecimalDegrees();
             return new Degrees(h).ToReducedAngle();

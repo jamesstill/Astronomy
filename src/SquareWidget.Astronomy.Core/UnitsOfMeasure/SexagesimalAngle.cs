@@ -5,7 +5,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
     /// <summary>
     /// Struct for a sexagesimal angle in degrees, arcminutes, and arcseconds (DMS).
     /// </summary>
-    public readonly struct SexigesimalAngle
+    public readonly struct SexagesimalAngle
     {
         private readonly double value;
 
@@ -17,7 +17,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         /// <summary>
         /// Constructor for decimal degrees (e.g., +58.255).
         /// </summary>
-        public SexigesimalAngle(double dd)
+        public SexagesimalAngle(double dd)
         {
             const int precision = 8;
             value = dd;
@@ -53,7 +53,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         /// <summary>
         /// Constructor for degrees, minutes, seconds (DMS).
         /// </summary>
-        public SexigesimalAngle(int degrees, int minutes, double seconds)
+        public SexagesimalAngle(int degrees, int minutes, double seconds)
         {
             IsNegative = IsNegativeSign(degrees, minutes, seconds);
             Degrees = Math.Abs(degrees);
@@ -64,7 +64,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             value = IsNegative ? -dd : dd;
         }
 
-        public static implicit operator double(SexigesimalAngle a) => a.value;
+        public static implicit operator double(SexagesimalAngle a) => a.value;
 
         public double ToDecimalDegrees() => value;
 

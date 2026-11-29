@@ -16,11 +16,11 @@ namespace SquareWidget.Astronomy.Core.Tests
         {
             // Pollux (β Gem)
             RightAscension α = new RightAscension(7, 45, 18.946);
-            SexigesimalAngle δ = new SexigesimalAngle(28, 01, 34.26);
+            SexagesimalAngle δ = new SexagesimalAngle(28, 01, 34.26);
             Degrees ε = new Degrees(23.4392911);
 
-            EquitorialCoordinates eqc = new EquitorialCoordinates(δ, α, ε);
-            EclipticalCoordinates ec = eqc.ToΕclipticCoordinates();
+            EquatorialCoordinates eqc = new EquatorialCoordinates(δ, α, ε);
+            EclipticalCoordinates ec = eqc.ToΕclipticalCoordinates();
 
             Assert.Equal(113.215630, ec.λ.ToDegrees(), tolerance);
             Assert.Equal(6.684170, ec.β.ToDegrees(), tolerance);
@@ -36,10 +36,10 @@ namespace SquareWidget.Astronomy.Core.Tests
             Degrees ε = new Degrees(23.4392911);
 
             EclipticalCoordinates ec = new EclipticalCoordinates(λ, β, ε);
-            EquitorialCoordinates eqc = ec.ToΕquitorialCoordinates();
+            EquatorialCoordinates eqc = ec.ToEquatorialCoordinates();
 
             RightAscension α = eqc.α;
-            SexigesimalAngle δ = eqc.δ;
+            SexagesimalAngle δ = eqc.δ;
 
             Assert.Equal(7, α.Hours);
             Assert.Equal(45, α.Minutes);
@@ -63,10 +63,10 @@ namespace SquareWidget.Astronomy.Core.Tests
             Radians ε = e.ToRadians();
 
             EclipticalCoordinates ec = new EclipticalCoordinates(λ, β, ε);
-            EquitorialCoordinates eqc = ec.ToΕquitorialCoordinates();
+            EquatorialCoordinates eqc = ec.ToEquatorialCoordinates();
 
             RightAscension α = eqc.α;
-            SexigesimalAngle δ = eqc.δ;
+            SexagesimalAngle δ = eqc.δ;
 
             // right ascension
             Assert.Equal(12, α.Hours);
@@ -83,22 +83,22 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void Test_Sun_Position_1992_Oct_13()
         {
-            double tolerance = 0.0001;
+            double tolerance = 0.000001;
 
             DateTime datetime = new(1992, 10, 13);
             Moment moment = new(datetime);
             Sun sun = new(moment);
 
-            EquitorialCoordinates g = sun.GetGeocentricPosition();
+            EquatorialCoordinates g = sun.GetGeocentricPosition();
 
             Assert.Equal(13, g.α.Hours);
             Assert.Equal(13, g.α.Minutes);
-            Assert.Equal(31.398103, g.α.Seconds, tolerance);
-            Assert.Equal(-7.785069, g.δ.ToDecimalDegrees(), tolerance);
+            Assert.Equal(31.398400646484674, g.α.Seconds, tolerance);
+            Assert.Equal(-7.7850662548990366, g.δ.ToDecimalDegrees(), tolerance);
             Assert.True(g.δ.IsNegative);
             Assert.Equal(7, g.δ.Degrees);
             Assert.Equal(47, g.δ.Minutes);
-            Assert.Equal(6.25113664, g.δ.Seconds, tolerance);
+            Assert.Equal(6.23851764, g.δ.Seconds, tolerance);
         }
     }
 }

@@ -25,16 +25,16 @@ Moment moment = new Moment(datetime);
 
 // Earth's obliquity of the ecliptic
 Earth earth = new(moment);
-SexigesimalAngle ε = earth.MeanObliquity;
+Degrees ε = earth.MeanObliquity.ToDegrees();
 
 // U.S. Naval Observatory
-SexigesimalAngle L = new(77, 3, 56);   // longitude
-SexigesimalAngle φ = new(38, 55, 17);  // latitude
+SexagesimalAngle L = new(77, 3, 56);   // longitude
+SexagesimalAngle φ = new(38, 55, 17);  // latitude
 
 // Venus apparent equatorial coordinates
 RightAscension α = new(23, 9, 16.641);
-SexigesimalAngle δ = new(-6, 43, 11.61);
-EquitorialCoordinates eqc = new(δ, α, ε.ToDegrees());
+SexagesimalAngle δ = new(-6, 43, 11.61);
+EquatorialCoordinates eqc = new(δ, α, ε);
 
 // construct the horizontal coordinates
 HorizontalCoordinates hc = new(moment, φ, L, eqc);
@@ -45,7 +45,7 @@ double temperature = 10.0; // Celsius
 HorizontalCoordinates hca = AtmosphericRefraction.Correct(hc, pressure, temperature);
 
 // convert the horizontal coordinates back into equatorial coordinates
-EquitorialCoordinates ec = hca.ToEquitorialCoordinates(moment, φ, L);
+EquatorialCoordinates ec = hca.ToEquatorialCoordinates(moment, φ, L);
 
 // get the hour angle using SiderealTime
 SiderealTime st = new(moment);

@@ -42,4 +42,9 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="ASCOM.Tools" Version="4.1.0" />
+    <PackageReference Include="ASCOM.AstrometryTools" Version="4.1.0" />
+  </ItemGroup>
+
 </Project>

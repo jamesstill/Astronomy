@@ -27,8 +27,8 @@ namespace SquareWidget.Astronomy.Core.Tests
 
             Assert.True(Math.Abs(apparentLongitude - meanLongitude - moon.Nutation.ΔΨ.ToDecimalDegrees()) < 1e-10);
             Assert.NotEqual(
-                moon.GeocentricEquitorialCoordinates.α.ToDecimalDegrees(),
-                moon.ApparentEquitorialCoordinates.α.ToDecimalDegrees());
+                moon.GeocentricEquatorialCoordinates.α.ToDecimalDegrees(),
+                moon.ApparentEquatorialCoordinates.α.ToDecimalDegrees());
         }
 
         [Fact]
@@ -45,10 +45,10 @@ namespace SquareWidget.Astronomy.Core.Tests
         public void GeocentricEquatorialPosition_ConvertsFromEclipticCoordinates()
         {
             Moon moon = new(CreateUtcMomentForMeeusExample());
-            EquitorialCoordinates expected = new(moon.GeocentricEclipticalCoordinates);
+            EquatorialCoordinates expected = new(moon.GeocentricEclipticalCoordinates);
 
-            Assert.Equal(expected.α.ToDecimalDegrees(), moon.GeocentricEquitorialCoordinates.α.ToDecimalDegrees(), 12);
-            Assert.Equal((double)expected.δ, (double)moon.GeocentricEquitorialCoordinates.δ, 12);
+            Assert.Equal(expected.α.ToDecimalDegrees(), moon.GeocentricEquatorialCoordinates.α.ToDecimalDegrees(), 12);
+            Assert.Equal((double)expected.δ, (double)moon.GeocentricEquatorialCoordinates.δ, 12);
         }
 
         private static Moment CreateUtcMomentForMeeusExample()

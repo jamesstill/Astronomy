@@ -77,8 +77,8 @@ namespace SquareWidget.Astronomy.Core.Calculators
             Radians l = new(Math.Atan2(y, x));
             Radians b = new(Math.Atan2(z, Math.Sqrt(x * x + y * y)));
 
-            // Correct longitude λ for nutation
-            Nutation n = NutationCalculator.Calculate(datetime);
+            // Correct longitude λ for Earth's nutation
+            Nutation n = earth.Nutation;
             l = new Radians(l + n.ΔΨ.ToRadians());
 
             Degrees λ = l.ToDegrees().ToReducedAngle();
@@ -87,12 +87,12 @@ namespace SquareWidget.Astronomy.Core.Calculators
 
             // Convert from ecliptical to equatorial coordinates
             EclipticalCoordinates ec = new(λ, β, ε);
-            EquitorialCoordinates eqc = ec.ToΕquitorialCoordinates();
+            EquatorialCoordinates eqc = ec.ToEquatorialCoordinates();
 
             return new GeocentricPosition
             {
                 EclipticalCoordinates = ec,
-                EquitorialCoordinates = eqc,
+                EquatorialCoordinates = eqc,
                 Δt = Δt,
                 Δa = Δa
             };

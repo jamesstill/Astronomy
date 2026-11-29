@@ -16,11 +16,11 @@ namespace SquareWidget.Astronomy.Core.Tests
 
             Assert.Equal(2446895.5, moment.JDE, tolerance);
             Assert.Equal(-0.127296, moment.T, tolerance);
-            Assert.Equal(197.693195, st.GreenwichMean, tolerance);
-            Assert.Equal(197.692216, st.GreenwichApparent, tolerance);
+            Assert.Equal(197.69320889531198, st.GreenwichMean, tolerance);
+            Assert.Equal(197.69224544367955, st.GreenwichApparent, tolerance);
             Assert.Equal(13, gmst.Hours);
             Assert.Equal(10, gmst.Minutes);
-            Assert.Equal(46.3668, gmst.Seconds, tolerance);
+            Assert.Equal(46.370134874876356, gmst.Seconds, tolerance);
         }
 
         [Fact]
@@ -35,11 +35,11 @@ namespace SquareWidget.Astronomy.Core.Tests
 
             Assert.Equal(2446896.306249, moment.JDE, tolerance);
             Assert.Equal(-0.127296, moment.T, tolerance);
-            Assert.Equal(128.737873, st.GreenwichMean, tolerance);
-            Assert.Equal(128.736866, st.GreenwichApparent, tolerance);
+            Assert.Equal(128.73788704689696, st.GreenwichMean, tolerance);
+            Assert.Equal(128.73690340259841, st.GreenwichApparent, tolerance);
             Assert.Equal(8, gmst.Hours);
             Assert.Equal(34, gmst.Minutes);
-            Assert.Equal(57.089578, gmst.Seconds, tolerance);
+            Assert.Equal(57.092891255268654, gmst.Seconds, tolerance);
         }
 
         [Fact]
@@ -52,18 +52,18 @@ namespace SquareWidget.Astronomy.Core.Tests
 
             RightAscension gmst = new(st.GreenwichMean);
 
-            SexigesimalAngle L = new(-123, 15, 43.34); // longitude in Corvallis, OR
+            SexagesimalAngle L = new(-123, 15, 43.34); // longitude in Corvallis, OR
             RightAscension lst = st.ToLocalMean(L);   // local mean sidereal time on the date (PST -8 offset)
 
             Assert.Equal(2460359.583333, moment.JDE, tolerance);
             Assert.Equal(178.5315, gmst.ToDegrees(), tolerance);
             Assert.Equal(11, gmst.Hours);
             Assert.Equal(54, gmst.Minutes);
-            Assert.Equal(7.557231, gmst.Seconds, tolerance);
+            Assert.Equal(7.5537420128439692, gmst.Seconds, tolerance);
             Assert.Equal(55.269441, lst.ToDecimalDegrees(), tolerance);
             Assert.Equal(3, lst.Hours);
             Assert.Equal(41, lst.Minutes);
-            Assert.Equal(4.667898, lst.Seconds, tolerance);
+            Assert.Equal(4.6644086795086537, lst.Seconds, tolerance);
         }
 
         [Fact]
@@ -73,18 +73,18 @@ namespace SquareWidget.Astronomy.Core.Tests
             DateTime datetime = new(2024, 7, 4, 18, 0, 0); // UTC
             Moment moment = new Moment(datetime);
             SiderealTime st = new(moment);
-            SexigesimalAngle L = new(-118, 14, 38); // longitude in Los Angeles, USA
+            SexagesimalAngle L = new(-118, 14, 38); // longitude in Los Angeles, USA
             
             RightAscension gmst = new(st.GreenwichMean);
             RightAscension lst = st.ToLocalMean(L);
 
             Assert.Equal(12, gmst.Hours);
             Assert.Equal(52, gmst.Minutes);
-            Assert.Equal(56.791001, gmst.Seconds, tolerance);
+            Assert.Equal(56.787442798599415, gmst.Seconds, tolerance);
 
             Assert.Equal(4, lst.Hours);
             Assert.Equal(59, lst.Minutes);
-            Assert.Equal(58.257668, lst.Seconds, tolerance);
+            Assert.Equal(58.254109465268016, lst.Seconds, tolerance);
         }
 
         [Fact]
@@ -95,12 +95,12 @@ namespace SquareWidget.Astronomy.Core.Tests
             Moment moment = new Moment(datetime);
             SiderealTime st = new(moment);
 
-            SexigesimalAngle L = new(-123, 15, 43.34);
+            SexagesimalAngle L = new(-123, 15, 43.34);
             RightAscension lst = st.ToLocalMean(L);
 
             Assert.Equal(20, lst.Hours);
             Assert.Equal(7, lst.Minutes);
-            Assert.Equal(21.703678, lst.Seconds, tolerance);
+            Assert.Equal(21.70018610977877, lst.Seconds, tolerance);
         }
 
         [Fact]
@@ -111,12 +111,12 @@ namespace SquareWidget.Astronomy.Core.Tests
             Moment moment = new Moment(datetime);
             SiderealTime st = new(moment);
 
-            SexigesimalAngle L = new(-123, 15, 43.34);
+            SexagesimalAngle L = new(-123, 15, 43.34);
             RightAscension lst = st.ToLocalApparent(L);
 
             Assert.Equal(20, lst.Hours);
             Assert.Equal(7, lst.Minutes);
-            Assert.Equal(21.458453715920029, lst.Seconds, tolerance);
+            Assert.Equal(21.45521161892276, lst.Seconds, tolerance);
         }
 
         [Fact]
@@ -127,7 +127,7 @@ namespace SquareWidget.Astronomy.Core.Tests
             Moment moment = new Moment(datetime);
             SiderealTime st = new(moment);
 
-            SexigesimalAngle L = new(-118, 14, 38); // longitude in Los Angeles, USA
+            SexagesimalAngle L = new(-118, 14, 38); // longitude in Los Angeles, USA
             RightAscension α = new(5.838); // Moon
 
             Degrees H = st.ToHourAngle(L, α);
@@ -135,15 +135,12 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Equal(290.601449, H, tolerance);
         }
 
-        // -----------------------------------------------------------------
-        // Bug 1: ToLocalMean / ToLocalApparent only wrapped < 0, not >= 360
-        // -----------------------------------------------------------------
         [Fact]
         public void ToLocalMean_SumExceeds360Degrees_WrapsIntoValid24HourRange()
         {
             // J2000.0 (2000-01-01 12:00:00 UTC) -> GMST ≈ 280.46°
             var st = new SiderealTime(new Moment(2000, 1, 1, 12, 0, 0));
-            var eastLongitude = new SexigesimalAngle(100, 0, 0); // 280.46 + 100 = 380.46°
+            var eastLongitude = new SexagesimalAngle(100, 0, 0); // 280.46 + 100 = 380.46°
 
             RightAscension lmst = st.ToLocalMean(eastLongitude);
 
@@ -155,23 +152,19 @@ namespace SquareWidget.Astronomy.Core.Tests
         public void ToLocalApparent_SumExceeds360Degrees_WrapsIntoValid24HourRange()
         {
             var st = new SiderealTime(new Moment(2000, 1, 1, 12, 0, 0));
-            var eastLongitude = new SexigesimalAngle(100, 0, 0);
+            var eastLongitude = new SexagesimalAngle(100, 0, 0);
 
             RightAscension last = st.ToLocalApparent(eastLongitude);
 
             Assert.InRange(last.Hours, 0, 23);
         }
 
-        // -----------------------------------------------------------------
-        // Bug 2: ToHourAngle can drop below -360°, where a single +360
-        // still leaves a negative angle.
-        // -----------------------------------------------------------------
         [Fact]
         public void ToHourAngle_BelowNegative360_WrapsInto0To360Range()
         {
             // Pick a moment where GMST is small (~10°): 2000-01-01 18:00:00 UTC -> GMST ≈ 10.71°
             var st = new SiderealTime(new Moment(2000, 1, 1, 18, 0, 0));
-            var longitude = new SexigesimalAngle(120, 0, 0);
+            var longitude = new SexagesimalAngle(120, 0, 0);
             var ra = new RightAscension(20, 0, 0); // 300°
 
             // 10.71 - 120 - 300 = -409.29° -> should wrap to ~310.71°
@@ -180,10 +173,6 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.InRange((double)hourAngle, 0.0, 360.0);
         }
 
-        // -----------------------------------------------------------------
-        // Sanity check: GAST should stay within ~0.005° (~1.2s of time) of GMST
-        // With the / 15 arcsecond bug, GAST can drift by over a degree.
-        // -----------------------------------------------------------------
         [Fact]
         public void GreenwichApparent_IsWithinExpectedNutationRangeOfGreenwichMean()
         {
