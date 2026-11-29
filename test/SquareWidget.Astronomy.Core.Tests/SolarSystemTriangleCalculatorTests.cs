@@ -6,6 +6,9 @@ namespace SquareWidget.Astronomy.Core.Tests
 {
     public class SolarSystemTriangleCalculatorTests
     {
+        private const double AngleToleranceDegrees = 1e-6;
+        private const double NearCollinearAngleToleranceDegrees = 1e-3;
+
         [Fact]
         public void CalculateInteriorAngles_ReturnsNamedAnglesThatSumTo180Degrees()
         {
@@ -192,6 +195,197 @@ namespace SquareWidget.Astronomy.Core.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 SolarSystemTriangleCalculator.IsNearConjunction(new Degrees(0.0), new Degrees(tolerance)));
+        }
+
+        [Fact]
+        public void CalculateInteriorAngles_RightTriangleAtBody_ReturnsExpectedAnglesAndSum180()
+        {
+            // Sun-to-body = 0.723 AU, Earth-to-body = 0.800 AU, Sun-to-Earth = sqrt(0.723^2 + 0.800^2)
+            double sunToBody = 0.723;
+            double earthToBody = 0.800;
+            double sunToEarth = Math.Sqrt(sunToBody * sunToBody + earthToBody * earthToBody);
+
+            SolarSystemTriangleAngles angles = SolarSystemTriangleCalculator.CalculateInteriorAngles(
+                new AstronomicalUnits(sunToBody),
+                new AstronomicalUnits(earthToBody),
+                new AstronomicalUnits(sunToEarth));
+
+            double expectedSunAngle = Math.Atan2(earthToBody, sunToBody) * (180.0 / Math.PI);
+            double expectedEarthAngle = Math.Atan2(sunToBody, earthToBody) * (180.0 / Math.PI);
+            double expectedBodyAngle = 90.0;
+
+            Assert.InRange(Math.Abs((double)angles.SunVertexAngle - expectedSunAngle), 0.0, AngleToleranceDegrees);
+            Assert.InRange(Math.Abs((double)angles.EarthVertexAngle - expectedEarthAngle), 0.0, AngleToleranceDegrees);
+            Assert.InRange(Math.Abs((double)angles.BodyVertexAngle - expectedBodyAngle), 0.0, AngleToleranceDegrees);
+
+            double sum = (double)angles.SunVertexAngle
+                + (double)angles.EarthVertexAngle
+                + (double)angles.BodyVertexAngle;
+            Assert.InRange(Math.Abs(sum - 180.0), 0.0, AngleToleranceDegrees);
+        }
+
+        [Fact]
+        public void IndividualAngleMethods_MatchInteriorAnglesProperties()
+        {
+            var sunToBody = new AstronomicalUnits(1.524);
+            var earthToBody = new AstronomicalUnits(0.950);
+            var sunToEarth = new AstronomicalUnits(1.000);
+
+            SolarSystemTriangleAngles interior = SolarSystemTriangleCalculator.CalculateInteriorAngles(
+                sunToBody, earthToBody, sunToEarth);
+
+            Degrees sunAngle = SolarSystemTriangleCalculator.CalculateAngleAtSun(
+                sunToBody, earthToBody, sunToEarth);
+            Degrees elongation = SolarSystemTriangleCalculator.CalculateGeocentricElongationAtEarth(
+                sunToBody, earthToBody, sunToEarth);
+            Degrees phaseAngle = SolarSystemTriangleCalculator.CalculatePhaseAngleAtBody(
+                sunToBody, earthToBody, sunToEarth);
+
+            Assert.Equal((double)interior.SunVertexAngle, (double)sunAngle, precision: 12);
+            Assert.Equal((double)interior.EarthVertexAngle, (double)elongation, precision: 12);
+            Assert.Equal((double)interior.BodyVertexAngle, (double)phaseAngle, precision: 12);
+
+            double angleSum = (double)sunAngle + (double)elongation + (double)phaseAngle;
+            Assert.InRange(Math.Abs(angleSum - 180.0), 0.0, AngleToleranceDegrees);
+        }
+
+        [Fact]
+        public void CalculateMaximumElongationForInnerBody_ValidRadii_ReturnsAsinRatioInDegrees()
+        {
+            double bodyRadius = 0.723332; // ~Venus semi-major axis in AU
+            double earthRadius = 1.0;
+
+            Degrees maxElongation = SolarSystemTriangleCalculator.CalculateMaximumElongationForInnerBody(
+                new AstronomicalUnits(bodyRadius),
+                new AstronomicalUnits(earthRadius));
+
+            double expectedDegrees = Math.Asin(bodyRadius / earthRadius) * (180.0 / Math.PI);
+            Assert.InRange(Math.Abs((double)maxElongation - expectedDegrees), 0.0, AngleToleranceDegrees);
+        }
+
+        [Fact]
+        public void CalculateMaximumElongationForInnerBody_EqualRadii_Returns90DegreesWithoutNaN()
+        {
+            Degrees maxElongation = SolarSystemTriangleCalculator.CalculateMaximumElongationForInnerBody(
+                new AstronomicalUnits(1.0),
+                new AstronomicalUnits(1.0));
+
+            Assert.True(double.IsFinite((double)maxElongation));
+            Assert.InRange(Math.Abs((double)maxElongation - 90.0), 0.0, AngleToleranceDegrees);
+        }
+
+        [Fact]
+        public void CalculateMaximumElongationForInnerBody_BodyRadiusExceedsEarth_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                SolarSystemTriangleCalculator.CalculateMaximumElongationForInnerBody(
+                    new AstronomicalUnits(1.524),
+                    new AstronomicalUnits(1.0)));
+        }
+
+        [Fact]
+        public void CalculateMaximumPhaseAngleForOuterBody_ValidRadii_ReturnsAsinRatioInDegrees()
+        {
+            double bodyRadius = 1.523679; // ~Mars semi-major axis in AU
+            double earthRadius = 1.0;
+
+            Degrees maxPhaseAngle = SolarSystemTriangleCalculator.CalculateMaximumPhaseAngleForOuterBody(
+                new AstronomicalUnits(bodyRadius),
+                new AstronomicalUnits(earthRadius));
+
+            double expectedDegrees = Math.Asin(earthRadius / bodyRadius) * (180.0 / Math.PI);
+            Assert.InRange(Math.Abs((double)maxPhaseAngle - expectedDegrees), 0.0, AngleToleranceDegrees);
+        }
+
+        [Fact]
+        public void CalculateMaximumPhaseAngleForOuterBody_BodyRadiusLessThanEarth_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                SolarSystemTriangleCalculator.CalculateMaximumPhaseAngleForOuterBody(
+                    new AstronomicalUnits(0.387),
+                    new AstronomicalUnits(1.0)));
+        }
+
+        [Fact]
+        public void ConfigurationOffsets_AndProximityPredicates_BehaveAsExpected()
+        {
+            var elongation = new Degrees(92.5);
+            var tolerance = new Degrees(3.0);
+
+            Degrees quadOffset = SolarSystemTriangleCalculator.CalculateQuadratureOffset(elongation);
+            Degrees oppOffset = SolarSystemTriangleCalculator.CalculateOppositionOffset(elongation);
+            Degrees conjOffset = SolarSystemTriangleCalculator.CalculateConjunctionOffset(elongation);
+
+            Assert.InRange(Math.Abs((double)quadOffset - 2.5), 0.0, 1e-12);
+            Assert.InRange(Math.Abs((double)oppOffset - 87.5), 0.0, 1e-12);
+            Assert.InRange(Math.Abs((double)conjOffset - 92.5), 0.0, 1e-12);
+
+            Assert.True(SolarSystemTriangleCalculator.IsNearQuadrature(elongation, tolerance));
+            Assert.False(SolarSystemTriangleCalculator.IsNearOpposition(elongation, tolerance));
+            Assert.False(SolarSystemTriangleCalculator.IsNearConjunction(elongation, tolerance));
+        }
+
+        [Fact]
+        public void NearCollinearConjunction_SmallPerturbation_DoesNotProduceNaNAndSumsTo180()
+        {
+            // Near superior conjunction: Sun (S), Earth (E), Body (B) nearly aligned with Sun between Earth and Body
+            double sunToEarth = 1.0;
+            double sunToBody = 1.5;
+            double perturbation = 1e-11;
+            double earthToBody = sunToEarth + sunToBody - perturbation;
+
+            SolarSystemTriangleAngles angles = SolarSystemTriangleCalculator.CalculateInteriorAngles(
+                new AstronomicalUnits(sunToBody),
+                new AstronomicalUnits(earthToBody),
+                new AstronomicalUnits(sunToEarth));
+
+            Assert.True(double.IsFinite((double)angles.SunVertexAngle));
+            Assert.True(double.IsFinite((double)angles.EarthVertexAngle));
+            Assert.True(double.IsFinite((double)angles.BodyVertexAngle));
+
+            Assert.InRange(Math.Abs((double)angles.EarthVertexAngle - 0.0), 0.0, NearCollinearAngleToleranceDegrees);
+            Assert.InRange(Math.Abs((double)angles.BodyVertexAngle - 0.0), 0.0, NearCollinearAngleToleranceDegrees);
+
+            double sum = (double)angles.SunVertexAngle
+                + (double)angles.EarthVertexAngle
+                + (double)angles.BodyVertexAngle;
+            Assert.InRange(Math.Abs(sum - 180.0), 0.0, NearCollinearAngleToleranceDegrees);
+        }
+
+        [Fact]
+        public void NearCollinearOpposition_SmallPerturbation_DoesNotProduceNaNAndSumsTo180()
+        {
+            // Near opposition: Earth (E) between Sun (S) and outer body (B)
+            double sunToEarth = 1.0;
+            double earthToBody = 1.2;
+            double perturbation = 1e-11;
+            double sunToBody = sunToEarth + earthToBody - perturbation;
+
+            SolarSystemTriangleAngles angles = SolarSystemTriangleCalculator.CalculateInteriorAngles(
+                new AstronomicalUnits(sunToBody),
+                new AstronomicalUnits(earthToBody),
+                new AstronomicalUnits(sunToEarth));
+
+            Assert.True(double.IsFinite((double)angles.SunVertexAngle));
+            Assert.True(double.IsFinite((double)angles.EarthVertexAngle));
+            Assert.True(double.IsFinite((double)angles.BodyVertexAngle));
+
+            Assert.InRange(Math.Abs((double)angles.EarthVertexAngle - 180.0), 0.0, NearCollinearAngleToleranceDegrees);
+
+            double sum = (double)angles.SunVertexAngle
+                + (double)angles.EarthVertexAngle
+                + (double)angles.BodyVertexAngle;
+            Assert.InRange(Math.Abs(sum - 180.0), 0.0, NearCollinearAngleToleranceDegrees);
+        }
+
+        [Fact]
+        public void ValidateTriangle_ImpossibleSideLengths_ThrowsArgumentOutOfRangeException()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                SolarSystemTriangleCalculator.CalculateInteriorAngles(
+                    new AstronomicalUnits(0.5),
+                    new AstronomicalUnits(0.5),
+                    new AstronomicalUnits(5.0)));
         }
     }
 }
