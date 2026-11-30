@@ -4,6 +4,9 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 {
     public readonly struct LightTime
     {
+        public const double SecondsPerAstronomicalUnit = 499.004786385;
+        public const double DaysPerAstronomicalUnit = SecondsPerAstronomicalUnit / 86400.0;
+
         private readonly TimeSpan value;
 
         public double TotalDays
@@ -14,16 +17,17 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             }
         }
 
+        public double TotalSeconds => value.TotalSeconds;
+
         public static implicit operator TimeSpan(LightTime lt) => lt.value;
 
         /// <summary>
-        /// Given an existing distance d in AU return the time it takes for 
-        /// light to reach the Earth from the body at the distance Δ.
+        /// Creates the one-way light travel time for a distance in astronomical units.
         /// </summary>
-        /// <param name="distance"></param>
+        /// <param name="distance">Geometric distance in astronomical units.</param>
         public LightTime(AstronomicalUnits distance)
         {
-            value = TimeSpan.FromDays(0.0057755183 * distance);
+            value = TimeSpan.FromDays(DaysPerAstronomicalUnit * distance);
         }
 
         /// <summary>
