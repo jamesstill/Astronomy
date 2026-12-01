@@ -1,4 +1,3 @@
-using ASCOM.Tools.NovasCom;
 using SquareWidget.Astronomy.Core.Models;
 using SquareWidget.Astronomy.Core.Planets;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
