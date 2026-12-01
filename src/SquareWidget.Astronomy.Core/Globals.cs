@@ -1,11 +1,5 @@
 ﻿namespace SquareWidget.Astronomy.Core
 {
-    public enum PlanetaryApsideType
-    {
-        Perihelion,
-        Aphelion
-    }
-
     public static class PlanetName
     {
         public const string Mercury = "Mercury";
