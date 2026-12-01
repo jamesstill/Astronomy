@@ -42,7 +42,7 @@ namespace SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements.ConcreteBuilde
             double a2 = 0.00000000069;
 
             var value = CalculateOrbitalElementsPolynomials(a0, a1, a2, 0.0);
-            return new AstronomicalUnits(0);
+            return new AstronomicalUnits(value);
         }
 
         protected override double GetOrbitalEccentricity()

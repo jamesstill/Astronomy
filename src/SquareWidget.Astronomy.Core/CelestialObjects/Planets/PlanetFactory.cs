@@ -13,6 +13,8 @@ namespace SquareWidget.Astronomy.Core.Planets
             PlanetName.Mars => new Mars(moment),
             PlanetName.Jupiter => new Jupiter(moment),
             PlanetName.Saturn => new Saturn(moment),
+            PlanetName.Uranus => new Uranus(moment),
+            PlanetName.Neptune => new Neptune(moment),
             _ => throw new ArgumentOutOfRangeException(nameof(planetName), $"Unexpected planet name '{planetName}'")
         };
     }
