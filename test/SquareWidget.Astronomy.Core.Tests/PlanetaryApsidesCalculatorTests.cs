@@ -9,7 +9,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void FindApsides_Earth2024_FindsReferencePerihelionAndAphelion()
         {
-            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.Calculate(
                 PlanetName.Earth,
                 new Moment(2024, 1, 1, 0, 0),
                 new Moment(2024, 7, 10, 0, 0));
@@ -30,7 +30,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void FindApsides_Mars2022_FindsReferencePerihelionAndAphelion()
         {
-            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.Calculate(
                 PlanetName.Mars,
                 new Moment(2022, 5, 1, 0, 0),
                 new Moment(2023, 8, 1, 0, 0));
@@ -48,7 +48,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void FindApsides_Jupiter2017To2023_FindsReferencePassages()
         {
-            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.Calculate(
                 PlanetName.Jupiter,
                 new Moment(2016, 1, 1, 0, 0),
                 new Moment(2024, 1, 1, 0, 0));
@@ -65,7 +65,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void FindApsides_Uranus2009_FindsReferenceAphelion()
         {
-            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.Calculate(
                 PlanetName.Uranus,
                 new Moment(2009, 1, 1, 0, 0),
                 new Moment(2012, 1, 1, 0, 0));
@@ -79,7 +79,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void FindApsides_Neptune2042_FindsReferencePerihelion()
         {
-            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.Calculate(
                 PlanetName.Neptune,
                 new Moment(2040, 1, 1, 0, 0),
                 new Moment(2045, 1, 1, 0, 0));
@@ -94,7 +94,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         public void FindApsides_MultiplePlanets_ReturnsChronologicalPassagesWithoutDuplicates()
         {
             string[] planets = { PlanetName.Earth, PlanetName.Mars, PlanetName.Earth };
-            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.Calculate(
                 planets,
                 new Moment(2024, 1, 1, 0, 0),
                 new Moment(2024, 7, 10, 0, 0));
@@ -108,13 +108,13 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void FindApsides_EventAtInclusiveBoundary_IsReturnedOnce()
         {
-            IReadOnlyList<PlanetaryApsidePassage> broadSearch = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> broadSearch = PlanetaryApsidesCalculator.Calculate(
                 PlanetName.Earth,
                 new Moment(2024, 1, 1, 0, 0),
                 new Moment(2024, 1, 10, 0, 0));
             PlanetaryApsidePassage perihelion = Assert.Single(broadSearch);
 
-            IReadOnlyList<PlanetaryApsidePassage> boundarySearch = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> boundarySearch = PlanetaryApsidesCalculator.Calculate(
                 PlanetName.Earth,
                 perihelion.PassageMoment,
                 perihelion.PassageMoment);
@@ -135,7 +135,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [InlineData(PlanetName.Neptune)]
         public void FindApsides_SupportedPlanets_ProducesValidDistanceWhenPassageOccurs(string planetName)
         {
-            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.FindApsides(
+            IReadOnlyList<PlanetaryApsidePassage> passages = PlanetaryApsidesCalculator.Calculate(
                 planetName,
                 new Moment(2020, 1, 1, 0, 0),
                 new Moment(2030, 1, 1, 0, 0));
@@ -152,7 +152,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         public void FindApsides_EndBeforeStart_ThrowsArgumentOutOfRangeException()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                PlanetaryApsidesCalculator.FindApsides(
+                PlanetaryApsidesCalculator.Calculate(
                     PlanetName.Earth,
                     new Moment(2024, 2, 1, 0, 0),
                     new Moment(2024, 1, 1, 0, 0)));
@@ -162,7 +162,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         public void FindApsides_UnknownPlanet_ThrowsArgumentOutOfRangeException()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                PlanetaryApsidesCalculator.FindApsides(
+                PlanetaryApsidesCalculator.Calculate(
                     "Pluto",
                     new Moment(2024, 1, 1, 0, 0),
                     new Moment(2024, 2, 1, 0, 0)));
