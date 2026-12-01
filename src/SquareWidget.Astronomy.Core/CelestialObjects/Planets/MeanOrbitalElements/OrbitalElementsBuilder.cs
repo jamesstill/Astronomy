@@ -36,7 +36,7 @@ namespace SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements
                     break;
 
                 case PlanetName.Uranus:
-                    builder = new SaturnOrbitalElementsBuilder(planet);
+                    builder = new UranusOrbitalElementsBuilder(planet);
                     break;
 
                 case PlanetName.Neptune:

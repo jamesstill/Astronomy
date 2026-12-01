@@ -229,12 +229,12 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         /// Time T is measured in Julian centuries of 36525 ephemeris days from the epoch J2000.0.
         /// Note: the VSOP planetary theory uses Julian millennia (365250) instead of centuries.
         /// </summary>
-        public double T => (JDE - 2451545.0) / 36525.0;
+        public double T => (JDE - Constants.J2000) / 36525.0;
 
         /// <summary>
         /// Day D is the number of days (and decimals thereof) from the epoch J2000.0.
         /// </summary>
-        public double DayD => JDE - 2451545.0;
+        public double DayD => JDE - Constants.J2000;
 
         /// <summary>
         /// Pope Gregory introduced the Gregorian calendar in October 1582 when the
