@@ -46,6 +46,13 @@ namespace SquareWidget.Astronomy.Core.Calculators
 
             double searchStartJde = Constants.J2000
                 + (Math.Floor((paddedStartJde - Constants.J2000) / SampleIntervalDays) * SampleIntervalDays);
+            if (!double.IsFinite(searchStartJde)
+                || searchStartJde + SampleIntervalDays <= searchStartJde
+                || searchStartJde + (2.0 * SampleIntervalDays) <= searchStartJde + SampleIntervalDays)
+            {
+                throw new ArgumentOutOfRangeException(nameof(start), "The requested time range is too large to search.");
+            }
+
             List<LunarApsidePassage> passages = new();
             DistancePoint previous = GetDistance(searchStartJde);
             DistancePoint current = GetDistance(searchStartJde + SampleIntervalDays);

@@ -6,6 +6,7 @@ namespace SquareWidget.Astronomy.Core.Tests
 {
     public class LunarApsidesCalculatorTests
     {
+        // Reference distances are rounded kilometers; local Salem times are converted to UTC.
         [Fact]
         public void Calculate_January2024_MatchesReferencePerigeeAndApogees()
         {
@@ -20,6 +21,18 @@ namespace SquareWidget.Astronomy.Core.Tests
             AssertReferencePassage(passages[1], new DateTime(2024, 1, 13, 10, 34, 0), 362_267.0, 10.0);
             Assert.Equal(LunarApsideType.Apogee, passages[2].Type);
             AssertReferencePassage(passages[2], new DateTime(2024, 1, 29, 8, 14, 0), 405_777.0, 10.0);
+        }
+
+        [Fact]
+        public void Calculate_May2021Perigee_MatchesReferencePassage()
+        {
+            IReadOnlyList<LunarApsidePassage> passages = LunarApsidesCalculator.Calculate(
+                new Moment(2021, 5, 25, 0, 0),
+                new Moment(2021, 5, 27, 0, 0));
+            LunarApsidePassage perigee = Assert.Single(passages);
+
+            Assert.Equal(LunarApsideType.Perigee, perigee.Type);
+            AssertReferencePassage(perigee, new DateTime(2021, 5, 26, 1, 52, 0), 357_311.0, 10.0);
         }
 
         [Fact]
