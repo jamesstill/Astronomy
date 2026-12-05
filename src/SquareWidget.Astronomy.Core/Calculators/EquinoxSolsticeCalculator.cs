@@ -7,13 +7,10 @@ namespace SquareWidget.Astronomy.Core.Calculators
 {
     /// <summary>
     /// Calculates equinoxes and solstices using the Meeus seasonal-event polynomials
-    /// and periodic corrections.
+    /// and periodic corrections in Chapter 27 of "Astronomical Algorithms" (2nd edition).
     /// </summary>
     public static class EquinoxSolsticeCalculator
     {
-        private const double J2000 = 2451545.0;
-        private const double SecondsPerDay = 86400.0;
-
         private static readonly double[] PeriodicAmplitudes =
         {
             485, 203, 199, 182, 156, 136, 77, 74, 70, 58, 52, 50,
@@ -101,7 +98,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
         private static SeasonalEvent CalculateEvent(int year, SeasonalEventType type)
         {
             double jde0 = GetMeanJde(year, type);
-            double t = (jde0 - J2000) / 36525.0;
+            double t = (jde0 - Constants.J2000) / 36525.0;
             double w = (35999.373 * t - 2.47) * Math.PI / 180.0;
             double denominator = 1.0 + 0.0334 * Math.Cos(w) + 0.0007 * Math.Cos(2.0 * w);
 
@@ -113,7 +110,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
             }
 
             double jdeTerrestrialTime = jde0 + (0.00001 * periodicSum / denominator);
-            double deltaTDays = DeltaT.GetValue(year).TotalSeconds / SecondsPerDay;
+            double deltaTDays = DeltaT.GetValue(year).TotalSeconds / Constants.SecondsPerDay;
             var moment = new Moment(jdeTerrestrialTime - deltaTDays);
             return new SeasonalEvent(type, moment);
         }
