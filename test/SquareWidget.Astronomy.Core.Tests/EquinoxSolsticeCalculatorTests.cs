@@ -7,6 +7,7 @@ namespace SquareWidget.Astronomy.Core.Tests
     public class EquinoxSolsticeCalculatorTests
     {
         [Theory]
+        [InlineData(1962, SeasonalEventType.SummerSolstice, 6, 21, 21, 24)]
         [InlineData(2024, SeasonalEventType.VernalEquinox, 3, 20, 3, 6)]
         [InlineData(2024, SeasonalEventType.SummerSolstice, 6, 20, 20, 51)]
         [InlineData(2024, SeasonalEventType.AutumnalEquinox, 9, 22, 12, 44)]
