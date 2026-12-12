@@ -1,4 +1,6 @@
-﻿namespace SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates
+﻿using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates;
+
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets.SphericalLBRCoordinates
 {
     internal interface ISphericalCoordinatesBuilder
     {

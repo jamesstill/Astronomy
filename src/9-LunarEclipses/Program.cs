@@ -1,7 +1,7 @@
 ﻿using SquareWidget.Astronomy.Core.Calculators;
 using SquareWidget.Astronomy.Core.Models;
 
-IReadOnlyList<LunarEclipseCircumstances> eclipses = LunarEclipseCalculator.Calculate(2022);
+IReadOnlyList<LunarEclipseCircumstances> eclipses = LunarEclipseCalculator.Calculate(2026);
 
 foreach(var eclipse in eclipses)
 {
@@ -17,5 +17,3 @@ foreach(var eclipse in eclipses)
     Console.WriteLine($"Umbral Magnitude: {eclipse.UmbralMagnitude}");
     Console.WriteLine();
 }
-
-

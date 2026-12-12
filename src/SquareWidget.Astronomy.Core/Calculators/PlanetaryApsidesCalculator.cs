@@ -1,10 +1,10 @@
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 using SquareWidget.Astronomy.Core.Models;
-using SquareWidget.Astronomy.Core.Planets;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Planet = SquareWidget.Astronomy.Core.Planets.Planet;
+using Planet = SquareWidget.Astronomy.Core.CelestialObjects.Planets.Planet;
 
 namespace SquareWidget.Astronomy.Core.Calculators
 {

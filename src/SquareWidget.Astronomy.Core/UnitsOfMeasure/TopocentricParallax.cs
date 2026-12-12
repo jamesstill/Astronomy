@@ -1,5 +1,5 @@
 using System;
-using SquareWidget.Astronomy.Core.Planets;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 
 namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 {

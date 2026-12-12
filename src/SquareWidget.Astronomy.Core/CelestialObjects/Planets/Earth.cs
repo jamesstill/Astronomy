@@ -1,11 +1,11 @@
 ﻿using System;
-using SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements;
-using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using ASCOM.Tools;
 using SquareWidget.Astronomy.Core.Models;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets.SphericalLBRCoordinates;
 
-namespace SquareWidget.Astronomy.Core.Planets
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets
 {
     public class Earth : Planet
     {

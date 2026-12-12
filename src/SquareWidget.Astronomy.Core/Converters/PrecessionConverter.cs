@@ -1,7 +1,7 @@
 ﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
-using SquareWidget.Astronomy.Core.Planets;
 using ASCOM.Tools;
 using System;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 
 namespace SquareWidget.Astronomy.Core.Converters
 {

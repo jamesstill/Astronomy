@@ -1,4 +1,4 @@
-﻿using SquareWidget.Astronomy.Core.Planets;
+﻿using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
 namespace SquareWidget.Astronomy.Core.Tests

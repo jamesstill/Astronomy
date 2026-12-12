@@ -23,8 +23,8 @@
 
 using SquareWidget.Astronomy.Core;
 using SquareWidget.Astronomy.Core.Calculators;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 using SquareWidget.Astronomy.Core.Models;
-using SquareWidget.Astronomy.Core.Planets;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
 // Per J. L. Lawrence,Celestial Calcuations, p. 245, calculating the true planetary distance 

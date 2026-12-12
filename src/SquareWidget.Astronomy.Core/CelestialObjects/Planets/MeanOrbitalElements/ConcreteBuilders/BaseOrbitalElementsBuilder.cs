@@ -1,7 +1,8 @@
-﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
+﻿using SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements;
+using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using System;
 
-namespace SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements.ConcreteBuilders
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements.ConcreteBuilders
 {
     abstract class BaseOrbitalElementsBuilder : IOrbitalElementsBuilder
     {
