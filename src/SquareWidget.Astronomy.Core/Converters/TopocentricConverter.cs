@@ -1,5 +1,5 @@
 ﻿using ASCOM.Tools;
-using SquareWidget.Astronomy.Core.Planets;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using System;
 

@@ -1,4 +1,4 @@
-﻿namespace SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements
+﻿namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements
 {
     internal interface IOrbitalElementsBuilder
     {

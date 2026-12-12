@@ -1,7 +1,7 @@
 ﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using System;
 
-namespace SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements
 {
     /// <summary>
     /// Orbital (Keplerian) elements of the planets referred to the ecliptic and the mean equinox of 

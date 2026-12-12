@@ -1,7 +1,7 @@
 ﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using System;
 
-namespace SquareWidget.Astronomy.Core.Planets
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets
 {
     public static class PlanetFactory
     {

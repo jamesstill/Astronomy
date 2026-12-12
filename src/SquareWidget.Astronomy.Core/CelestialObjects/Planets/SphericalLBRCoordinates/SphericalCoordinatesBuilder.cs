@@ -1,7 +1,9 @@
-﻿using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates.ConcreteBuilders;
+﻿using SquareWidget.Astronomy.Core.CelestialObjects.Planets.SphericalLBRCoordinates.ConcreteBuilders;
+using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates;
+using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates.ConcreteBuilders;
 using System.Diagnostics;
 
-namespace SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets.SphericalLBRCoordinates
 {
     internal class SphericalCoordinatesBuilder
     {

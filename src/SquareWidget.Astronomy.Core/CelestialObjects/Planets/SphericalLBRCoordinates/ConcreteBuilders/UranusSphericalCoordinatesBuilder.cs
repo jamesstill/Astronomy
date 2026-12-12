@@ -1,7 +1,9 @@
-﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
+﻿using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates;
+using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates.ConcreteBuilders;
+using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using System;
 
-namespace SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates.ConcreteBuilders
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets.SphericalLBRCoordinates.ConcreteBuilders
 {
     internal class UranusSphericalCoordinatesBuilder : BaseSphericalCoordinatesBuilder
     {

@@ -1,5 +1,5 @@
-﻿using SquareWidget.Astronomy.Core.Planets;
-using SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements;
+﻿using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
 namespace SquareWidget.Astronomy.Core.Tests

@@ -1,9 +1,9 @@
 ﻿using System;
-using SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements;
-using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets.SphericalLBRCoordinates;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
-namespace SquareWidget.Astronomy.Core.Planets
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets
 {
     public class Jupiter : Planet
     {

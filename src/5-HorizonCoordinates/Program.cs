@@ -17,7 +17,7 @@
 
 */
 
-using SquareWidget.Astronomy.Core.Planets;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
 DateTime datetime = new(1987, 4, 10, 19, 21, 0);

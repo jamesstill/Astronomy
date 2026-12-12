@@ -1,8 +1,8 @@
 ﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
-using SquareWidget.Astronomy.Core.Planets.MeanOrbitalElements;
 using SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets.MeanOrbitalElements;
 
-namespace SquareWidget.Astronomy.Core.Planets
+namespace SquareWidget.Astronomy.Core.CelestialObjects.Planets
 {
     public class Planet
     {

@@ -1,4 +1,5 @@
-﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
+﻿using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
+using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using System;
 
 namespace SquareWidget.Astronomy.Core.Planets.SphericalLBRCoordinates.ConcreteBuilders
