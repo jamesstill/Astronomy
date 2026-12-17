@@ -1,7 +1,7 @@
 ﻿using SquareWidget.Astronomy.Core.Calculators;
 using SquareWidget.Astronomy.Core.Models;
 
-IReadOnlyList<LunarEclipseCircumstances> eclipses = LunarEclipseCalculator.Calculate(2026);
+IReadOnlyList<LunarEclipseCircumstances> eclipses = LunarEclipseCalculator.Calculate(1890);
 
 foreach(var eclipse in eclipses)
 {
