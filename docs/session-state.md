@@ -6,9 +6,13 @@
   - `https://github.com/jamesstill/Astronomy/issues/67`
   - `src/SquareWidget.Astronomy.Core/CelestialObjects/`
   - `src/SquareWidget.Astronomy.Core/UnitsOfMeasure/Moment.cs`
+  - `src/SquareWidget.Astronomy.Core/CelestialObjects/CelestialBody.cs`
+  - `test/SquareWidget.Astronomy.Core.Tests/CelestialBodyTests.cs`
   - `src/SquareWidget.Astronomy.Core/Globals.cs`
 
 ## Settled in This Thread
+- Implemented the composition-only `CelestialBody` for issue #67.
+- Added `CelestialBodyTests` covering Sun, Moon, Earth, and invalid planet-name delegation.
 - Use composition around `Moment`; do not create an inheritance hierarchy for `Sun`, `Moon`, and `Planet`.
 - Preserve existing body constructors and public members.
 - `CelestialBody.FromPlanet` will reuse `PlanetFactory.Create` as the sole planet-name mapping.
@@ -20,7 +24,7 @@
 - Horizon altitude conventions are explicitly out of scope for issue #67 and should be designed in issue #52.
 
 ## Open Questions
-- None blocking the implementation of issue #67.
+- None.
 
 ## Next Step
-- Implement the `CelestialBody` class and tests for Sun, Moon, and one planet.
+- Wait for the next issue or design target.
