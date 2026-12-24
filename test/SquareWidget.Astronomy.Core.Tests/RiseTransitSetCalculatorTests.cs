@@ -198,14 +198,13 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void JupiterVenusOccultation_ReturnsRiseTransitSetTimes()
         {
+            // Historical Jupiter-Venus close approach on February 15, 1570 (proleptic Gregorian).
             Moment start = new(1570, 02, 15, 0, 0);
 
             // Paris FR coordinates
             var latitude = new Degrees(48.8566);
             var longitude = new Degrees(2.3522);
 
-            // Jupiter and Venus will be in occultation on this date,
-            // but the rise, transit, and set times should still be calculable.
             CelestialBody jupiter = CelestialBody.FromPlanet(PlanetName.Jupiter, start);
             RiseTransitSetTimes jupiterTimes = RiseTransitSetCalculator.Calculate(
                 jupiter,
