@@ -36,14 +36,14 @@ namespace SquareWidget.Astronomy.Core.Tests
         public void Test_JulianDay_Date5()
         {
             var moment = new Moment(-123, 12, 31.0);
-            Assert.Equal(1676496.5, moment.JDE);
+            Assert.Equal(1676499.5, moment.JDE);
         }
 
         [Fact]
         public void Test_JulianDay_Date6()
         {
             var moment = new Moment(837, 4, 10.3);
-            Assert.Equal(2026871.8, moment.JDE);
+            Assert.Equal(2026867.8, moment.JDE);
         }
 
         [Fact]
@@ -57,7 +57,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         [Fact]
         public void Test_JulianDay_Date8()
         {
-            var moment = new Moment(-4712, 1, 1.5);
+            var moment = new Moment(-4713, 11, 24.5);
             Assert.Equal(0.0, moment.JDE);
         }
 
@@ -118,23 +118,90 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Equal(new DateTime(2024, 6, 1, 19, 27, 0), dt);
         }
 
-        // -----------------------------------------------------------------
-        // Bug 2: 1582 Gregorian reform gap (Oct 5–14)
-        // Oct 5–14, 1582 did not exist in either calendar.
-        // -----------------------------------------------------------------
         [Theory]
-        [InlineData(1582, 10, 4, true, false)]   // Last Julian date
-        [InlineData(1582, 10, 5, false, false)]  // Gap start
-        [InlineData(1582, 10, 10, false, false)] // Mid-gap (currently true for BOTH)
-        [InlineData(1582, 10, 14, false, false)] // Gap end
-        [InlineData(1582, 10, 15, false, true)]  // First Gregorian date
-        public void CalendarClassification_1582ReformBoundary_HandlesGapCorrectly(
-            int year, int month, double day, bool expectedJulian, bool expectedGregorian)
+        [InlineData(1582, 10, 4)]
+        [InlineData(1582, 10, 5)]
+        [InlineData(1582, 10, 10)]
+        [InlineData(1582, 10, 14)]
+        [InlineData(1582, 10, 15)]
+        public void CalendarClassification_UsesGregorianAcrossReform(int year, int month, int day)
         {
-            var m = new Moment(year, month, day);
+            Moment moment = new(year, month, day, 0, 0);
+            Moment roundTrip = new(moment.JDE);
 
-            Assert.Equal(expectedJulian, m.IsJulianDate());
-            Assert.Equal(expectedGregorian, m.IsGregorianDate());
+            Assert.False(moment.IsJulianDate());
+            Assert.True(moment.IsGregorianDate());
+            Assert.Equal(moment.ToDateTime(), roundTrip.ToDateTime());
+        }
+
+        [Fact]
+        public void HistoricalGregorianDate_MatchesHorizonsJulianDay()
+        {
+            Moment moment = new(1570, 2, 15, 0, 0);
+            Moment fromJulianDay = new(2294535.5);
+
+            Assert.Equal(2294535.5, moment.JDE);
+            Assert.Equal(moment.ToDateTime(), fromJulianDay.ToDateTime());
+            Assert.Equal(moment, new Moment(new DateTime(1570, 2, 15)));
+        }
+
+        [Theory]
+        [InlineData(-4713, 11, 24, 12, 0)]
+        [InlineData(-123, 12, 31, 0, 0)]
+        [InlineData(0, 2, 29, 0, 0)]
+        [InlineData(837, 4, 10, 7, 12)]
+        [InlineData(1570, 2, 15, 18, 30)]
+        [InlineData(1582, 10, 10, 23, 59)]
+        [InlineData(2000, 2, 29, 12, 0)]
+        public void JulianDay_RoundTripsGregorianComponents(int year, int month, int day, int hour, int minute)
+        {
+            Moment original = new(year, month, day, hour, minute);
+            Moment roundTrip = new(original.JDE);
+
+            Assert.Equal(original.Year, roundTrip.Year);
+            Assert.Equal(original.Month, roundTrip.Month);
+            Assert.Equal(original.Day, roundTrip.Day);
+            Assert.Equal(original.Hour, roundTrip.Hour);
+            Assert.Equal(original.Minute, roundTrip.Minute);
+            Assert.InRange(Math.Abs((roundTrip.JDE - original.JDE) * 86400.0), 0.0, 0.001);
+        }
+
+        [Fact]
+        public void JulianDay_RoundingNearMidnightCarriesToNextGregorianDay()
+        {
+            Moment moment = new(2451544.5 - 1e-9);
+
+            Assert.Equal(new DateTime(2000, 1, 1), moment.ToDateTime());
+            Assert.Equal(2451544.5, moment.JDE);
+        }
+
+        [Fact]
+        public void CalendarArithmetic_CrossesReformWithoutSkippingDates()
+        {
+            Moment before = new(1582, 10, 4, 23, 0);
+            Moment after = before.AddHours(1);
+
+            Assert.Equal(new DateTime(1582, 10, 5), after.ToDateTime());
+            Assert.Equal(1.0 / 24.0, after.JDE - before.JDE, 8);
+            Assert.Equal(new DateTime(1582, 10, 15), before.AddDays(11).ToDateTime().Date);
+        }
+
+        [Theory]
+        [InlineData(1500, 2, 29)]
+        [InlineData(2024, 2, 30)]
+        public void JulianDay_RejectsInvalidGregorianDates(int year, int month, int day)
+        {
+            Moment moment = new(year, month, day, 0, 0);
+            Assert.Throws<ArgumentOutOfRangeException>(() => moment.JDE);
+        }
+
+        [Theory]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(double.NegativeInfinity)]
+        [InlineData(-10000000.0)]
+        public void JulianDayConstructor_RejectsUnsupportedValues(double julianDay)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Moment(julianDay));
         }
 
         // -----------------------------------------------------------------
@@ -188,7 +255,7 @@ namespace SquareWidget.Astronomy.Core.Tests
         // -----------------------------------------------------------------
         [Theory]
         [InlineData(0, 1, 1.0)]     // 1 BCE (astronomical year 0)
-        [InlineData(-4712, 1, 1.5)] // Julian Day 0
+        [InlineData(-4713, 11, 24.5)] // Julian Day 0
         public void ToString_BceDates_DoesNotThrow(int year, int month, double day)
         {
             var m = new Moment(year, month, day);

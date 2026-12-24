@@ -1,7 +1,7 @@
 ﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 using Xunit;
 
-namespace Astronomy.Tests
+namespace SquareWidget.Astronomy.Core.Tests
 {
     public class SexagesimalAngleTests
     {

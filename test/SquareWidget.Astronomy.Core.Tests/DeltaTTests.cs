@@ -1,6 +1,6 @@
 ﻿using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
-namespace Astronomy.Tests
+namespace SquareWidget.Astronomy.Core.Tests
 {
     public class DeltaTBugTests
     {

@@ -30,7 +30,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "7-TopocentricParallax", "sr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "8-EquinoxSolstices", "src\8-EquinoxSolstices\8-EquinoxSolstices.csproj", "{6E633C59-9A37-4CD1-B6F6-EC355F31CA7B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "9 - LunarEclipses", "src\9-LunarEclipses\9-LunarEclipses.csproj", "{704C8057-783A-489B-BB09-71CA4F64ABA6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "9-LunarEclipses", "src\9-LunarEclipses\9-LunarEclipses.csproj", "{704C8057-783A-489B-BB09-71CA4F64ABA6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "10-RiseTransitSet", "src\10-RiseTransitSet\10-RiseTransitSet.csproj", "{BCA30E7A-A786-46B3-ACCB-D4D9D0E6D29C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -82,6 +84,10 @@ Global
 		{704C8057-783A-489B-BB09-71CA4F64ABA6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{704C8057-783A-489B-BB09-71CA4F64ABA6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{704C8057-783A-489B-BB09-71CA4F64ABA6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BCA30E7A-A786-46B3-ACCB-D4D9D0E6D29C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BCA30E7A-A786-46B3-ACCB-D4D9D0E6D29C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BCA30E7A-A786-46B3-ACCB-D4D9D0E6D29C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BCA30E7A-A786-46B3-ACCB-D4D9D0E6D29C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
