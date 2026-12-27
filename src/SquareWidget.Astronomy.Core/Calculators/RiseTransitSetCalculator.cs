@@ -316,6 +316,11 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 throw new InvalidOperationException("CelestialBody must be sun, moon, or planet.");
             }
 
+            if (body.Planet is SquareWidget.Astronomy.Core.CelestialObjects.Planets.Earth)
+            {
+                throw new ArgumentException("Rise, transit, and set cannot be calculated for Earth from an Earth-based observer.", nameof(body));
+            }
+
             return GeocentricPositionCalculator.Calculate(moment.ToDateTime(), body.Planet.GetType().Name).EquatorialCoordinates;
         }
 
