@@ -52,6 +52,7 @@ namespace SquareWidget.Astronomy.Core.Tests
             DateTime datetime = new(2065, 6, 24);
             Moment moment = new(datetime);
             Assert.Equal(2475460.5, moment.JDE);
+
         }
 
         [Fact]
@@ -82,10 +83,6 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.True(terrestrialTime.JDE > utc.JDE);
         }
 
-        // -----------------------------------------------------------------
-        // Bug 1a: ToRoundedSeconds drops leading zeros on milliseconds
-        // 23s + 5ms (23.005s) gets concatenated as "23.5" and rounded to 24.
-        // -----------------------------------------------------------------
         [Fact]
         public void FractionalDay_SmallMilliseconds_DoesNotInflateSeconds()
         {
@@ -97,10 +94,6 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Equal(23, m.Second);
         }
 
-        // -----------------------------------------------------------------
-        // Bug 1b: ToRoundedSeconds rolls over to 60 without carrying
-        // 19:26:59.999 produces Second = 60 and crashes ToDateTime().
-        // -----------------------------------------------------------------
         [Fact]
         public void FractionalDay_NearMinuteBoundary_CarriesRolloverCorrectly()
         {
@@ -119,18 +112,17 @@ namespace SquareWidget.Astronomy.Core.Tests
         }
 
         [Theory]
-        [InlineData(1582, 10, 4)]
-        [InlineData(1582, 10, 5)]
-        [InlineData(1582, 10, 10)]
-        [InlineData(1582, 10, 14)]
-        [InlineData(1582, 10, 15)]
-        public void CalendarClassification_UsesGregorianAcrossReform(int year, int month, int day)
+        [InlineData(1582, 10, 4, 2299149.5)]
+        [InlineData(1582, 10, 5, 2299150.5)]
+        [InlineData(1582, 10, 10, 2299155.5)]
+        [InlineData(1582, 10, 14, 2299159.5)]
+        [InlineData(1582, 10, 15, 2299160.5)]
+        public void CalendarClassification_UsesGregorianAcrossReform(int year, int month, int day, double expectedJulianDay)
         {
             Moment moment = new(year, month, day, 0, 0);
             Moment roundTrip = new(moment.JDE);
 
-            Assert.False(moment.IsJulianDate());
-            Assert.True(moment.IsGregorianDate());
+            Assert.Equal(expectedJulianDay, moment.JDE);
             Assert.Equal(moment.ToDateTime(), roundTrip.ToDateTime());
         }
 
@@ -143,6 +135,18 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Equal(2294535.5, moment.JDE);
             Assert.Equal(moment.ToDateTime(), fromJulianDay.ToDateTime());
             Assert.Equal(moment, new Moment(new DateTime(1570, 2, 15)));
+        }
+
+        [Fact]
+        public void FromJulianCalendar_1570February5_ConvertsToGregorianFebruary15()
+        {
+            Moment fromJulian = Moment.FromJulianCalendar(1570, 2, 5);
+            Moment fromGregorian = new(1570, 2, 5, 0, 0);
+
+            Assert.Equal(new DateTime(1570, 2, 15, 0, 0, 0, DateTimeKind.Utc), fromJulian.ToDateTime());
+            Assert.Equal(2294535.5, fromJulian.JDE);
+            Assert.Equal(new DateTime(1570, 2, 5, 0, 0, 0, DateTimeKind.Utc), fromGregorian.ToDateTime());
+            Assert.Equal(10.0, fromJulian.JDE - fromGregorian.JDE);
         }
 
         [Theory]
@@ -204,10 +208,6 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new Moment(julianDay));
         }
 
-        // -----------------------------------------------------------------
-        // Bug 3: GetHashCode() violates Equals() contract
-        // Equal JDE values must produce identical hash codes for HashSet/Dictionary.
-        // -----------------------------------------------------------------
         [Fact]
         public void EqualMoments_HaveSameHashCode_AndWorkInHashSet()
         {
@@ -221,9 +221,6 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Contains(fromYmd, set);
         }
 
-        // -----------------------------------------------------------------
-        // Bug 4: ToDecimalYear() is off by one day and uses 365.2425
-        // -----------------------------------------------------------------
         [Fact]
         public void ToDecimalYear_Jan1_ReturnsExactIntegerYear()
         {
@@ -250,9 +247,6 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Equal(expected, m.ToDecimalYear(), precision: 6);
         }
 
-        // -----------------------------------------------------------------
-        // Bug 5: ToString() throws on BCE / Year 0 dates
-        // -----------------------------------------------------------------
         [Theory]
         [InlineData(0, 1, 1.0)]     // 1 BCE (astronomical year 0)
         [InlineData(-4713, 11, 24.5)] // Julian Day 0

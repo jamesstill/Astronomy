@@ -1,7 +1,7 @@
-﻿using System;
+﻿using ASCOM.Tools;
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using ASCOM.Tools;
 
 namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 {
@@ -9,11 +9,12 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
     /// A moment is a specific point in time down to the optional millisecond.
     /// </summary>
     /// <remarks>
-    /// The Moment struct uses the proleptic Gregorian calendar and astronomical year numbering, 
-    /// essentially extending the Gregorian calendar backward to dates preceding its official 
-    /// introduction. For example, passing in 15 Feb 1570 will be interpreted as 15 Feb 1570 in 
-    /// the proleptic Gregorian calendar, not the Julian calendar.
-    /// 
+    /// The Moment struct uses the proleptic Gregorian calendar and astronomical year numbering,
+    /// essentially extending the Gregorian calendar backward to dates preceding its official
+    /// introduction. Constructor date components are interpreted as Gregorian. For historical
+    /// Julian-calendar dates, use <see cref="FromJulianCalendar"/>; for example, 5 February 1570
+    /// Julian is represented as 15 February 1570 Gregorian.
+    ///
     /// Calculators assume that the passed in date is universal time.
     /// </remarks>
     public readonly struct Moment : IEquatable<Moment>
@@ -119,6 +120,30 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             Millisecond = time.Milliseconds;
         }
 
+        /// <summary>
+        /// Creates a <see cref="Moment"/> from a historical Julian-calendar date
+        /// (for example, pre-1582 observations or Meeus test cases). The returned 
+        /// <see cref="Moment"/> stores the equivalent proleptic Gregorian date.
+        /// </summary>
+        /// <remarks>
+        /// For example, 5 February 1570 Julian is equivalent to 15 February 1570 Gregorian.
+        /// Moment.FromJulianCalendar(1570, 2, 5) will return a <see cref="Moment"/> with 
+        /// Year=1570, Month=2, Day=15.
+        /// </remarks>
+        public static Moment FromJulianCalendar(
+            int year, int month, int day, int hour = 0, int minute = 0, int second = 0, int millisecond = 0)
+        {
+            int y = month <= 2 ? year - 1 : year;
+            int m = month <= 2 ? month + 12 : month;
+            double dayFrac = (hour + (minute / 60.0) + ((second + millisecond / 1000.0) / 3600.0)) / 24.0;
+
+            double jd = Math.Floor(365.25 * (y + 4716))
+                      + Math.Floor(30.6001 * (m + 1))
+                      + day + dayFrac - 1524.5;
+
+            return new Moment(jd);
+        }
+
         public static Moment GetDefaultUtcNowMoment() => new Moment(DateTime.UtcNow);
 
         /// <summary>
@@ -131,7 +156,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
                 throw new ArgumentOutOfRangeException(nameof(hours), "Hours must be finite.");
             }
 
-            return new Moment(ToDateTime().AddHours(hours));
+            return AddDays(hours / 24.0);
         }
 
         /// <summary>
@@ -144,7 +169,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
                 throw new ArgumentOutOfRangeException(nameof(days), "Days must be finite.");
             }
 
-            return new Moment(ToDateTime().AddDays(days));
+            return new Moment(JDE + days);
         }
 
         /// <summary>
@@ -248,16 +273,6 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         public double DayD => JDE - Constants.J2000;
 
         /// <summary>
-        /// Returns false because Moment calendar components always use the proleptic Gregorian calendar.
-        /// </summary>
-        public bool IsJulianDate() => false;
-
-        /// <summary>
-        /// Returns true because Moment calendar components always use the proleptic Gregorian calendar.
-        /// </summary>
-        public bool IsGregorianDate() => true;
-
-        /// <summary>
         /// Given a TimeSpan with a Second value like 23 and a Millisecond value like 999
         /// return rounded value where 23.999 == 24 or 23.499 == 23.
         /// </summary>
@@ -266,7 +281,14 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             return (int)Math.Round(ts.Seconds + (ts.Milliseconds / 1000.0));
         }
 
-        public bool Equals(Moment other) => JDE.Equals(other.JDE);
+        public bool Equals(Moment other) =>
+            Year == other.Year
+            && Month == other.Month
+            && Day == other.Day
+            && Hour == other.Hour
+            && Minute == other.Minute
+            && Second == other.Second
+            && Millisecond == other.Millisecond;
 
         public override bool Equals([NotNullWhen(true)] object? obj) =>
             obj is Moment other && Equals(other);
@@ -286,6 +308,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 
         public static bool operator !=(Moment m1, Moment m2) => !m1.Equals(m2);
 
-        public override int GetHashCode() => JDE.GetHashCode();
+        public override int GetHashCode() =>
+            HashCode.Combine(Year, Month, Day, Hour, Minute, Second, Millisecond);
     }
 }
