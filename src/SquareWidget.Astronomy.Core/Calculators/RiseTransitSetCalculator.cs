@@ -351,25 +351,16 @@ namespace SquareWidget.Astronomy.Core.Calculators
             double startJde, double endJde)
         {
             if (leftResidual != 0.0 && rightResidual != 0.0
-                && Math.Sign(leftResidual) == Math.Sign(rightResidual)
-                && (right - left) * Constants.SecondsPerDay > 2.0)
+                && Math.Sign(leftResidual) == Math.Sign(rightResidual))
             {
-                double step = Math.Min(1.0 / Constants.SecondsPerDay, (right - left) / 4.0);
-                double leftSlope = residual(left + step) - leftResidual;
-                double rightSlope = rightResidual - residual(right - step);
-                bool maximum = leftResidual < 0 && leftSlope > 0 && rightSlope < 0;
-                bool minimum = leftResidual > 0 && leftSlope < 0 && rightSlope > 0;
-                if (maximum || minimum)
+                double extremum = FindExtremum(left, right, residual, leftResidual < 0);
+                double extremumResidual = residual(extremum);
+                if (Math.Sign(extremumResidual) != Math.Sign(leftResidual))
                 {
-                    double extremum = FindExtremum(left, right, residual, maximum);
-                    double extremumResidual = residual(extremum);
-                    if (Math.Sign(extremumResidual) != Math.Sign(leftResidual))
-                    {
-                        AddAltitudeRoot(left, extremum, leftResidual, extremumResidual,
-                            residual, riseRoots, setRoots, startJde, endJde);
-                        AddAltitudeRoot(extremum, right, extremumResidual, rightResidual,
-                            residual, riseRoots, setRoots, startJde, endJde);
-                    }
+                    AddAltitudeRoot(left, extremum, leftResidual, extremumResidual,
+                        residual, riseRoots, setRoots, startJde, endJde);
+                    AddAltitudeRoot(extremum, right, extremumResidual, rightResidual,
+                        residual, riseRoots, setRoots, startJde, endJde);
                 }
                 return;
             }
@@ -394,15 +385,31 @@ namespace SquareWidget.Astronomy.Core.Calculators
 
         private static double FindExtremum(double left, double right, Func<double, double> residual, bool maximum)
         {
+            const double fraction = 0.6180339887498949;
+            double first = right - fraction * (right - left);
+            double second = left + fraction * (right - left);
+            double firstResidual = residual(first);
+            double secondResidual = residual(second);
+
             for (int i = 0; i < MaxIterations
-                && (right - left) * Constants.SecondsPerDay > IterationToleranceSeconds / 4.0; i++)
+                && (right - left) * Constants.SecondsPerDay > IterationToleranceSeconds / 100.0; i++)
             {
-                double first = left + (right - left) / 3.0;
-                double second = right - (right - left) / 3.0;
-                if ((residual(first) < residual(second)) == maximum)
+                if ((firstResidual < secondResidual) == maximum)
+                {
                     left = first;
+                    first = second;
+                    firstResidual = secondResidual;
+                    second = left + fraction * (right - left);
+                    secondResidual = residual(second);
+                }
                 else
+                {
                     right = second;
+                    second = first;
+                    secondResidual = firstResidual;
+                    first = right - fraction * (right - left);
+                    firstResidual = residual(first);
+                }
             }
 
             return left + (right - left) / 2.0;

@@ -146,6 +146,49 @@ namespace SquareWidget.Astronomy.Core.Tests
         }
 
         [Theory]
+        [InlineData(true, -0.4, 5.0)]
+        [InlineData(true, -5.0, 0.4)]
+        [InlineData(true, -0.75, 0.75)]
+        [InlineData(false, -0.4, 5.0)]
+        [InlineData(false, -5.0, 0.4)]
+        [InlineData(false, -0.75, 0.75)]
+        public void HorizonOverride_FindsGrazingCrossingsNearIntervalBoundaries(
+            bool maximum, double startOffsetSeconds, double endOffsetSeconds)
+        {
+            Moment start = new(2024, 3, 20, maximum ? 12 : 0, 0);
+            CelestialBody body = CelestialBody.FromSun(start);
+            const double latitude = 45;
+            double left = start.JDE;
+            double right = start.AddHours(0.25).JDE;
+            for (int i = 0; i < 40; i++)
+            {
+                double first = left + (right - left) / 3;
+                double second = right - (right - left) / 3;
+                if ((SolarAltitude(new Moment(first), latitude) < SolarAltitude(new Moment(second), latitude)) == maximum)
+                    left = first;
+                else
+                    right = second;
+            }
+
+            Moment extremum = new((left + right) / 2);
+            Moment windowStart = extremum.AddHours(startOffsetSeconds / 3600);
+            Moment windowEnd = extremum.AddHours(endOffsetSeconds / 3600);
+            double extremeAltitude = SolarAltitude(extremum, latitude);
+            double closestAltitude = SolarAltitude(
+                Math.Abs(startOffsetSeconds) < Math.Abs(endOffsetSeconds) ? windowStart : windowEnd, latitude);
+            double horizon = (extremeAltitude + closestAltitude) / 2;
+
+            RiseTransitSetTimes times = RiseTransitSetCalculator.Calculate(
+                body, windowStart, windowEnd, new Degrees(latitude), new Degrees(0), new Degrees(horizon));
+
+            Assert.NotNull(times.Rise);
+            Assert.NotNull(times.Set);
+            Assert.InRange(times.Rise.Value.JDE, windowStart.JDE, windowEnd.JDE);
+            Assert.InRange(times.Set.Value.JDE, windowStart.JDE, windowEnd.JDE);
+            Assert.Equal(maximum, times.Rise.Value.JDE < times.Set.Value.JDE);
+        }
+
+        [Theory]
         [InlineData(-20, 20)]
         [InlineData(-20, 580)]
         [InlineData(-580, 20)]
@@ -247,10 +290,19 @@ namespace SquareWidget.Astronomy.Core.Tests
 
         private static double SolarAltitude(Moment utc, double latitude)
         {
-            EquatorialCoordinates coordinates = new Sun(utc.ToTerrestrialTime()).GetGeocentricPosition();
+            Moment tt = utc.ToTerrestrialTime();
+            Sun sun = new(tt);
+            double omega = (125.04 - 1934.136 * tt.T) * Math.PI / 180;
+            double longitude = ((double)sun.TrueLongitude - 0.00569 - 0.00478 * Math.Sin(omega)) * Math.PI / 180;
+            double obliquity = ((double)new Earth(utc).MeanObliquity.ToDegrees()
+                + 0.00256 * Math.Cos(omega)) * Math.PI / 180;
+            Radians ra = new(Math.Atan2(Math.Cos(obliquity) * Math.Sin(longitude), Math.Cos(longitude)));
+            RightAscension rightAscension = new(ra.ToDegrees().ToReducedAngle());
+            Radians dec = new(Math.Asin(Math.Sin(obliquity) * Math.Sin(longitude)));
+            SexagesimalAngle declinationAngle = new(dec.ToDegrees());
             double hourAngle = ((double)new SiderealTime(utc).GreenwichApparent
-                - coordinates.α.ToDecimalDegrees()) * Math.PI / 180;
-            double declination = coordinates.δ.ToDecimalDegrees() * Math.PI / 180;
+                - rightAscension.ToDecimalDegrees()) * Math.PI / 180;
+            double declination = declinationAngle.ToDecimalDegrees() * Math.PI / 180;
             double lat = latitude * Math.PI / 180;
             return Math.Asin(Math.Sin(lat) * Math.Sin(declination)
                 + Math.Cos(lat) * Math.Cos(declination) * Math.Cos(hourAngle)) * 180 / Math.PI;
