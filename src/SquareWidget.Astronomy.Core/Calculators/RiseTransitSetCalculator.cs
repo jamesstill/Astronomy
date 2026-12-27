@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SquareWidget.Astronomy.Core.CelestialObjects;
 using SquareWidget.Astronomy.Core.CelestialObjects.Moons;
+using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
 using SquareWidget.Astronomy.Core.CelestialObjects.Stars;
 using SquareWidget.Astronomy.Core.Models;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
@@ -53,8 +54,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
             List<double> setRoots = new();
             List<double> transitRoots = new();
 
-            double previousAltitude = double.NaN;
-            double previousHorizon = double.NaN;
+            double previousResidual = double.NaN;
             double previousJde = double.NaN;
 
             double[] signedHourAngles = new double[sampleJde.Length];
@@ -78,107 +78,37 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 if (i > 0)
                 {
                     double altitudeResidual = altitude - horizon;
-                    double previousAltitudeResidual = previousAltitude - previousHorizon;
-
-                    if (previousAltitudeResidual == 0.0)
-                    {
-                        if (altitude > previousAltitude)
-                        {
-                            AddIfInWindow(riseRoots, previousJde, startJde, endJde);
-                        }
-                        else
-                        {
-                            AddIfInWindow(setRoots, previousJde, startJde, endJde);
-                        }
-                    }
-                    else if (altitudeResidual == 0.0)
-                    {
-                        if (altitude - previousAltitude > 0.0)
-                        {
-                            AddIfInWindow(riseRoots, sampleJde[i], startJde, endJde);
-                        }
-                        else
-                        {
-                            AddIfInWindow(setRoots, sampleJde[i], startJde, endJde);
-                        }
-                    }
-                    else if (Math.Sign(previousAltitudeResidual) != Math.Sign(altitudeResidual))
-                    {
-                        double root = Bisect(
-                            previousJde,
-                            sampleJde[i],
-                            jde => ResolveAltitudeResidual(
-                                body,
-                                new Moment(jde),
-                                latitudeDegrees,
-                                longitudeDegrees,
-                                horizonAltitude));
-
-                        double derivative = altitude - previousAltitude;
-                        if (derivative > 0.0)
-                        {
-                            AddIfInWindow(riseRoots, root, startJde, endJde);
-                        }
-                        else
-                        {
-                            AddIfInWindow(setRoots, root, startJde, endJde);
-                        }
-                    }
+                    Func<double, double> residual = jde => ResolveAltitudeResidual(
+                        body, new Moment(jde), latitudeDegrees, longitudeDegrees, horizonAltitude);
+                    FindAltitudeRoots(previousJde, sampleJde[i], previousResidual, altitudeResidual,
+                        residual, riseRoots, setRoots, startJde, endJde);
                 }
 
-                previousAltitude = altitude;
-                previousHorizon = horizon;
+                previousResidual = altitude - horizon;
                 previousJde = sampleJde[i];
             }
 
-            for (int i = 1; i < sampleJde.Length - 1; i++)
+            for (int i = 1; i < sampleJde.Length; i++)
             {
-                if (Math.Abs(signedHourAngles[i]) <= Math.Abs(signedHourAngles[i - 1])
-                    && Math.Abs(signedHourAngles[i]) <= Math.Abs(signedHourAngles[i + 1]))
+                double left = sampleJde[i - 1];
+                double right = sampleJde[i];
+                double leftResidual = signedHourAngles[i - 1];
+                double rightResidual = signedHourAngles[i];
+                if (leftResidual == 0.0)
                 {
-                    double left = sampleJde[i - 1];
-                    double right = sampleJde[i + 1];
-                    double leftResidual = ResolveSignedHourAngle(body, new Moment(left), longitudeDegrees, latitudeDegrees);
-                    double rightResidual = ResolveSignedHourAngle(body, new Moment(right), longitudeDegrees, latitudeDegrees);
-
-                    if (leftResidual == 0.0)
-                    {
-                        AddIfInWindow(transitRoots, left, startJde, endJde);
-                    }
-                    else if (rightResidual == 0.0)
-                    {
-                        AddIfInWindow(transitRoots, right, startJde, endJde);
-                    }
-                    else if (Math.Sign(leftResidual) != Math.Sign(rightResidual))
-                    {
-                        double root = Bisect(
-                            left,
-                            right,
-                            jde => ResolveSignedHourAngle(body, new Moment(jde), longitudeDegrees, latitudeDegrees));
-                        double residualAtRoot = ResolveSignedHourAngle(
-                            body,
-                            new Moment(root),
-                            longitudeDegrees,
-                            latitudeDegrees);
-
-                        if (Math.Abs(residualAtRoot) <= 0.01)
-                        {
-                            AddIfInWindow(transitRoots, root, startJde, endJde);
-                        }
-                    }
+                    AddIfInWindow(transitRoots, left, startJde, endJde);
                 }
-            }
-
-            if (signedHourAngles.Length > 0
-                && signedHourAngles[0] == 0.0)
-            {
-                AddIfInWindow(transitRoots, sampleJde[0], startJde, endJde);
-            }
-
-            if (signedHourAngles.Length > 0
-                && signedHourAngles[signedHourAngles.Length - 1] == 0.0)
-            {
-                AddIfInWindow(transitRoots, sampleJde[signedHourAngles.Length - 1], startJde, endJde);
+                else if (rightResidual == 0.0)
+                {
+                    AddIfInWindow(transitRoots, right, startJde, endJde);
+                }
+                else if (Math.Sign(leftResidual) != Math.Sign(rightResidual)
+                    && Math.Abs(rightResidual - leftResidual) < 180.0)
+                {
+                    double root = Bisect(left, right,
+                        jde => ResolveSignedHourAngle(body, new Moment(jde), longitudeDegrees, latitudeDegrees));
+                    AddIfInWindow(transitRoots, root, startJde, endJde);
+                }
             }
 
             Deduplicate(riseRoots);
@@ -210,6 +140,11 @@ namespace SquareWidget.Astronomy.Core.Calculators
             if (body == null)
             {
                 throw new ArgumentNullException(nameof(body));
+            }
+
+            if (body.Planet is Earth)
+            {
+                throw new ArgumentException("Earth cannot be a target for an Earth-based observer.", nameof(body));
             }
 
             ValidateMoment(start, nameof(start));
@@ -303,7 +238,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
         {
             if (body.Sun != null)
             {
-                return new Sun(moment).GetGeocentricPosition();
+                return new Sun(moment.ToTerrestrialTime()).GetGeocentricPosition(moment);
             }
 
             if (body.Moon != null)
@@ -316,7 +251,8 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 throw new InvalidOperationException("CelestialBody must be sun, moon, or planet.");
             }
 
-            return GeocentricPositionCalculator.Calculate(moment.ToDateTime(), body.Planet.GetType().Name).EquatorialCoordinates;
+            return GeocentricPositionCalculator.Calculate(
+                moment.ToDateTime(), body.Planet.GetType().Name, moment.ToTerrestrialTime()).EquatorialCoordinates;
         }
 
         private static double ResolveDefaultHorizonAltitude(CelestialBody body, Moment moment)
@@ -341,7 +277,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
             double latitudeDegrees,
             double longitudeDegrees)
         {
-            double hourAngle = (double)new SiderealTime(moment).GreenwichMean
+            double hourAngle = (double)new SiderealTime(moment).GreenwichApparent
                 + longitudeDegrees
                 - coordinates.α.ToDecimalDegrees();
 
@@ -392,6 +328,69 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 latitudeDegrees,
                 longitudeDegrees);
             return hourAngle;
+        }
+
+        private static void FindAltitudeRoots(
+            double left, double right, double leftResidual, double rightResidual,
+            Func<double, double> residual, List<double> riseRoots, List<double> setRoots,
+            double startJde, double endJde)
+        {
+            if (leftResidual != 0.0 && rightResidual != 0.0
+                && Math.Sign(leftResidual) == Math.Sign(rightResidual)
+                && (right - left) * Constants.SecondsPerDay > 2.0)
+            {
+                double step = Math.Min(1.0 / Constants.SecondsPerDay, (right - left) / 4.0);
+                double leftSlope = residual(left + step) - leftResidual;
+                double rightSlope = rightResidual - residual(right - step);
+                bool maximum = leftResidual < 0 && leftSlope > 0 && rightSlope < 0;
+                bool minimum = leftResidual > 0 && leftSlope < 0 && rightSlope > 0;
+                if (maximum || minimum)
+                {
+                    double extremum = FindExtremum(left, right, residual, maximum);
+                    double extremumResidual = residual(extremum);
+                    if (Math.Sign(extremumResidual) != Math.Sign(leftResidual))
+                    {
+                        AddAltitudeRoot(left, extremum, leftResidual, extremumResidual,
+                            residual, riseRoots, setRoots, startJde, endJde);
+                        AddAltitudeRoot(extremum, right, extremumResidual, rightResidual,
+                            residual, riseRoots, setRoots, startJde, endJde);
+                    }
+                }
+                return;
+            }
+
+            AddAltitudeRoot(left, right, leftResidual, rightResidual,
+                residual, riseRoots, setRoots, startJde, endJde);
+        }
+
+        private static void AddAltitudeRoot(
+            double left, double right, double leftResidual, double rightResidual,
+            Func<double, double> residual, List<double> riseRoots, List<double> setRoots,
+            double startJde, double endJde)
+        {
+            if (leftResidual == rightResidual || Math.Sign(leftResidual) == Math.Sign(rightResidual))
+                return;
+
+            double root = leftResidual == 0.0 ? left
+                : rightResidual == 0.0 ? right
+                : Bisect(left, right, residual);
+            AddIfInWindow(rightResidual > leftResidual ? riseRoots : setRoots, root, startJde, endJde);
+        }
+
+        private static double FindExtremum(double left, double right, Func<double, double> residual, bool maximum)
+        {
+            for (int i = 0; i < MaxIterations
+                && (right - left) * Constants.SecondsPerDay > IterationToleranceSeconds / 4.0; i++)
+            {
+                double first = left + (right - left) / 3.0;
+                double second = right - (right - left) / 3.0;
+                if ((residual(first) < residual(second)) == maximum)
+                    left = first;
+                else
+                    right = second;
+            }
+
+            return left + (right - left) / 2.0;
         }
 
         private static double Bisect(double left, double right, Func<double, double> residual)

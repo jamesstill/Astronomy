@@ -150,6 +150,34 @@ namespace SquareWidget.Astronomy.Core.Tests
         }
 
         [Theory]
+        [InlineData(2023, 2, 29, 0, 0, 0, 0)]
+        [InlineData(2024, 2, 30, 0, 0, 0, 0)]
+        [InlineData(2024, 0, 1, 0, 0, 0, 0)]
+        [InlineData(2024, 13, 1, 0, 0, 0, 0)]
+        [InlineData(2024, 1, 0, 0, 0, 0, 0)]
+        [InlineData(2024, 1, 1, 24, 0, 0, 0)]
+        [InlineData(2024, 1, 1, 0, -1, 0, 0)]
+        [InlineData(2024, 1, 1, 0, 0, 60, 0)]
+        [InlineData(2024, 1, 1, 0, 0, 0, 1000)]
+        public void FromJulianCalendar_RejectsInvalidComponents(
+            int year, int month, int day, int hour, int minute, int second, int millisecond)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                Moment.FromJulianCalendar(year, month, day, hour, minute, second, millisecond));
+        }
+
+        [Theory]
+        [InlineData(1500)]
+        [InlineData(0)]
+        [InlineData(-4)]
+        public void FromJulianCalendar_AcceptsJulianLeapYears(int year)
+        {
+            Moment leapDay = Moment.FromJulianCalendar(year, 2, 29);
+            Moment nextDay = Moment.FromJulianCalendar(year, 3, 1);
+            Assert.Equal(1.0, nextDay.JDE - leapDay.JDE);
+        }
+
+        [Theory]
         [InlineData(-4713, 11, 24, 12, 0)]
         [InlineData(-123, 12, 31, 0, 0)]
         [InlineData(0, 2, 29, 0, 0)]

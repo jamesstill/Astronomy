@@ -133,7 +133,27 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         public static Moment FromJulianCalendar(
             int year, int month, int day, int hour = 0, int minute = 0, int second = 0, int millisecond = 0)
         {
-            int y = month <= 2 ? year - 1 : year;
+            if (month < 1 || month > 12)
+                throw new ArgumentOutOfRangeException(nameof(month));
+
+            int daysInMonth = month switch
+            {
+                2 => year % 4 == 0 ? 29 : 28,
+                4 or 6 or 9 or 11 => 30,
+                _ => 31
+            };
+            if (day < 1 || day > daysInMonth)
+                throw new ArgumentOutOfRangeException(nameof(day));
+            if (hour < 0 || hour > 23)
+                throw new ArgumentOutOfRangeException(nameof(hour));
+            if (minute < 0 || minute > 59)
+                throw new ArgumentOutOfRangeException(nameof(minute));
+            if (second < 0 || second > 59)
+                throw new ArgumentOutOfRangeException(nameof(second));
+            if (millisecond < 0 || millisecond > 999)
+                throw new ArgumentOutOfRangeException(nameof(millisecond));
+
+            long y = month <= 2 ? (long)year - 1 : year;
             int m = month <= 2 ? month + 12 : month;
             double dayFrac = (hour + (minute / 60.0) + ((second + millisecond / 1000.0) / 3600.0)) / 24.0;
 

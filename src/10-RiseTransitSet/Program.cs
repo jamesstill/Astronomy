@@ -10,15 +10,18 @@ DateTime localToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, pacific);
 DateTime localMidnight = localToday.Date;
 DateTime utcMidnight = TimeZoneInfo.ConvertTimeToUtc(
     DateTime.SpecifyKind(localMidnight, DateTimeKind.Unspecified), pacific);
+DateTime utcNextMidnight = TimeZoneInfo.ConvertTimeToUtc(
+    DateTime.SpecifyKind(localMidnight.AddDays(1), DateTimeKind.Unspecified), pacific);
 
 Moment start = new(utcMidnight);
+Moment end = new(utcNextMidnight);
 CelestialBody body = CelestialBody.FromPlanet(PlanetName.Jupiter, start);
 
 // Corvallis OR coordinates
 var latitude = new Degrees(44.5646);
 var longitude = new Degrees(-123.2620);
 
-RiseTransitSetTimes times = RiseTransitSetCalculator.Calculate(body, start, latitude, longitude);
+RiseTransitSetTimes times = RiseTransitSetCalculator.Calculate(body, start, end, latitude, longitude);
 
 Console.WriteLine($"Jupiter rise, transit, and set for Corvallis, OR on {localToday:yyyy-MM-dd}:");
 PrintTime("Rise", times.Rise, pacific);

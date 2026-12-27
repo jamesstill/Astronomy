@@ -1,6 +1,8 @@
 using SquareWidget.Astronomy.Core.Calculators;
 using SquareWidget.Astronomy.Core.CelestialObjects;
+using SquareWidget.Astronomy.Core.CelestialObjects.Moons;
 using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
+using SquareWidget.Astronomy.Core.CelestialObjects.Stars;
 using SquareWidget.Astronomy.Core.Models;
 using SquareWidget.Astronomy.Core.UnitsOfMeasure;
 
@@ -106,6 +108,152 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.Null(times.Rise);
             Assert.Null(times.Set);
             Assert.NotNull(times.Transit);
+        }
+
+        [Fact]
+        public void HorizonOverride_JustBelowMaximum_FindsBothCrossingsBetweenSamples()
+        {
+            Moment start = new(2024, 3, 20, 12, 0);
+            CelestialBody body = CelestialBody.FromSun(start);
+            const double latitude = 45;
+            double left = start.JDE;
+            double right = start.AddHours(0.25).JDE;
+            for (int i = 0; i < 40; i++)
+            {
+                double first = left + (right - left) / 3;
+                double second = right - (right - left) / 3;
+                if (SolarAltitude(new Moment(first), latitude) < SolarAltitude(new Moment(second), latitude))
+                    left = first;
+                else
+                    right = second;
+            }
+
+            Moment peak = new((left + right) / 2);
+            double maximum = SolarAltitude(peak, latitude);
+            Moment windowStart = peak.AddHours(-2.0 / 60);
+            Moment windowEnd = peak.AddHours(2.0 / 60);
+            RiseTransitSetTimes grazing = RiseTransitSetCalculator.Calculate(
+                body, windowStart, windowEnd, new Degrees(latitude), new Degrees(0), new Degrees(maximum - 0.00001));
+            RiseTransitSetTimes above = RiseTransitSetCalculator.Calculate(
+                body, windowStart, windowEnd, new Degrees(latitude), new Degrees(0), new Degrees(maximum + 0.00001));
+
+            Assert.NotNull(grazing.Rise);
+            Assert.NotNull(grazing.Set);
+            Assert.True(grazing.Rise.Value.JDE < peak.JDE);
+            Assert.True(grazing.Set.Value.JDE > peak.JDE);
+            Assert.Null(above.Rise);
+            Assert.Null(above.Set);
+        }
+
+        [Theory]
+        [InlineData(-20, 20)]
+        [InlineData(-20, 580)]
+        [InlineData(-580, 20)]
+        [InlineData(-20, 1180)]
+        [InlineData(-1180, 20)]
+        public void Transit_IsDetectedInShortAndBoundaryWindows(int startOffsetSeconds, int endOffsetSeconds)
+        {
+            Moment start = new(2024, 3, 20, 0, 0);
+            CelestialBody body = CelestialBody.FromSun(start);
+            Moment transit = RiseTransitSetCalculator.Calculate(body, start, new Degrees(0), new Degrees(0)).Transit!.Value;
+            Moment windowStart = transit.AddHours(startOffsetSeconds / 3600.0);
+            Moment windowEnd = transit.AddHours(endOffsetSeconds / 3600.0);
+
+            RiseTransitSetTimes times = RiseTransitSetCalculator.Calculate(
+                body, windowStart, windowEnd, new Degrees(0), new Degrees(0));
+
+            Assert.NotNull(times.Transit);
+            Assert.InRange(Math.Abs((times.Transit.Value.JDE - transit.JDE) * 86400), 0, 1);
+        }
+
+        [Fact]
+        public void HourAngleWrap_IsNotATransit()
+        {
+            Moment start = new(2024, 3, 20, 0, 0);
+            CelestialBody body = CelestialBody.FromSun(start);
+            RiseTransitSetTimes times = RiseTransitSetCalculator.Calculate(
+                body, start, start.AddHours(1), new Degrees(0), new Degrees(0));
+            Assert.Null(times.Transit);
+        }
+
+        [Theory]
+        [InlineData(2024, 3, 10, 23, false)]
+        [InlineData(2024, 11, 3, 25, true)]
+        public void LocalDateWindow_AccountsForPacificDaylightSaving(
+            int year, int month, int day, int expectedHours, bool transitInLocalDate)
+        {
+            TimeZoneInfo pacific = TimeZoneInfo.FindSystemTimeZoneById("Pacific Standard Time");
+            DateTime localMidnight = new(year, month, day);
+            Moment start = new(TimeZoneInfo.ConvertTimeToUtc(localMidnight, pacific));
+            Moment end = new(TimeZoneInfo.ConvertTimeToUtc(localMidnight.AddDays(1), pacific));
+            Assert.Equal(expectedHours, (end.ToDateTime() - start.ToDateTime()).TotalHours);
+
+            Moment target = new(new DateTime(year, month, day, 7, 30, 0, DateTimeKind.Utc).AddDays(1));
+            EquatorialCoordinates coordinates = new Moon(target).ApparentEquatorialCoordinates;
+            double longitude = coordinates.α.ToDecimalDegrees() - (double)new SiderealTime(target).GreenwichApparent;
+            longitude = ((longitude + 180) % 360 + 360) % 360 - 180;
+            CelestialBody body = CelestialBody.FromMoon(start);
+
+            RiseTransitSetTimes localDate = RiseTransitSetCalculator.Calculate(
+                body, start, end, new Degrees(0), new Degrees(longitude));
+            RiseTransitSetTimes fixedDay = RiseTransitSetCalculator.Calculate(
+                body, start, new Degrees(0), new Degrees(longitude));
+
+            Assert.Equal(transitInLocalDate, localDate.Transit.HasValue);
+            Assert.Equal(!transitInLocalDate, fixedDay.Transit.HasValue);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void HistoricalTransit_UsesTerrestrialEphemerisAndApparentSiderealTime(bool planet)
+        {
+            Moment start = new(1000, 3, 20, 0, 0);
+            CelestialBody body = planet
+                ? CelestialBody.FromPlanet(PlanetName.Mars, start)
+                : CelestialBody.FromSun(start);
+            RiseTransitSetTimes times = RiseTransitSetCalculator.Calculate(
+                body, start, new Degrees(0), new Degrees(0));
+            Assert.NotNull(times.Transit);
+
+            Moment transit = times.Transit.Value;
+            Moment tt = transit.ToTerrestrialTime();
+            EquatorialCoordinates coordinates = planet
+                ? GeocentricPositionCalculator.Calculate(tt.ToDateTime(), PlanetName.Mars).EquatorialCoordinates
+                : new Sun(tt).GetGeocentricPosition();
+            double hourAngle = (double)new SiderealTime(transit).GreenwichApparent - coordinates.α.ToDecimalDegrees();
+            hourAngle = ((hourAngle + 180) % 360 + 360) % 360 - 180;
+            Assert.InRange(Math.Abs(hourAngle), 0, 0.0025);
+        }
+
+        [Fact]
+        public void Moon_UsesUtcForEarthOrientation()
+        {
+            Moment moment = new(1000, 3, 20, 0, 0);
+            Moon moon = new(moment);
+            Nutation expected = new Earth(moment).Nutation;
+            Assert.Equal(expected.ΔΨ.ToDecimalDegrees(), moon.Nutation.ΔΨ.ToDecimalDegrees());
+            Assert.Equal(expected.ε.ToDecimalDegrees(), moon.Nutation.ε.ToDecimalDegrees());
+        }
+
+        [Fact]
+        public void EarthTargetThrows()
+        {
+            Moment start = new(2024, 1, 1, 0, 0);
+            CelestialBody body = CelestialBody.FromPlanet(PlanetName.Earth, start);
+            Assert.Throws<ArgumentException>(() =>
+                RiseTransitSetCalculator.Calculate(body, start, new Degrees(0), new Degrees(0)));
+        }
+
+        private static double SolarAltitude(Moment utc, double latitude)
+        {
+            EquatorialCoordinates coordinates = new Sun(utc.ToTerrestrialTime()).GetGeocentricPosition();
+            double hourAngle = ((double)new SiderealTime(utc).GreenwichApparent
+                - coordinates.α.ToDecimalDegrees()) * Math.PI / 180;
+            double declination = coordinates.δ.ToDecimalDegrees() * Math.PI / 180;
+            double lat = latitude * Math.PI / 180;
+            return Math.Asin(Math.Sin(lat) * Math.Sin(declination)
+                + Math.Cos(lat) * Math.Cos(declination) * Math.Cos(hourAngle)) * 180 / Math.PI;
         }
 
         [Fact]
