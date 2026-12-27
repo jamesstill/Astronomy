@@ -134,8 +134,9 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             int year, int month, int day, int hour = 0, int minute = 0, int second = 0, int millisecond = 0)
         {
             if (month < 1 || month > 12)
+            {
                 throw new ArgumentOutOfRangeException(nameof(month));
-
+            }
             int daysInMonth = month switch
             {
                 2 => year % 4 == 0 ? 29 : 28,
@@ -143,15 +144,25 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
                 _ => 31
             };
             if (day < 1 || day > daysInMonth)
+            {
                 throw new ArgumentOutOfRangeException(nameof(day));
+            }
             if (hour < 0 || hour > 23)
+            {
                 throw new ArgumentOutOfRangeException(nameof(hour));
+            }
             if (minute < 0 || minute > 59)
+            {
                 throw new ArgumentOutOfRangeException(nameof(minute));
+            }
             if (second < 0 || second > 59)
+            {
                 throw new ArgumentOutOfRangeException(nameof(second));
+            }
             if (millisecond < 0 || millisecond > 999)
+            {
                 throw new ArgumentOutOfRangeException(nameof(millisecond));
+            }
 
             long y = month <= 2 ? (long)year - 1 : year;
             int m = month <= 2 ? month + 12 : month;
