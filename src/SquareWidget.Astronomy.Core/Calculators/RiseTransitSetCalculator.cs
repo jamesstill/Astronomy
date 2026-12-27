@@ -90,24 +90,39 @@ namespace SquareWidget.Astronomy.Core.Calculators
 
             for (int i = 1; i < sampleJde.Length; i++)
             {
-                double left = sampleJde[i - 1];
-                double right = sampleJde[i];
-                double leftResidual = signedHourAngles[i - 1];
-                double rightResidual = signedHourAngles[i];
-                if (leftResidual == 0.0)
+                if (Math.Abs(signedHourAngles[i] - signedHourAngles[i - 1]) < 180.0
+                    && signedHourAngles[i - 1] * signedHourAngles[i] <= 0.0)
                 {
-                    AddIfInWindow(transitRoots, left, startJde, endJde);
-                }
-                else if (rightResidual == 0.0)
-                {
-                    AddIfInWindow(transitRoots, right, startJde, endJde);
-                }
-                else if (Math.Sign(leftResidual) != Math.Sign(rightResidual)
-                    && Math.Abs(rightResidual - leftResidual) < 180.0)
-                {
-                    double root = Bisect(left, right,
-                        jde => ResolveSignedHourAngle(body, new Moment(jde), longitudeDegrees, latitudeDegrees));
-                    AddIfInWindow(transitRoots, root, startJde, endJde);
+                    double left = sampleJde[i - 1];
+                    double right = sampleJde[i];
+                    double leftResidual = signedHourAngles[i - 1];
+                    double rightResidual = signedHourAngles[i];
+
+                    if (leftResidual == 0.0)
+                    {
+                        AddIfInWindow(transitRoots, left, startJde, endJde);
+                    }
+                    else if (rightResidual == 0.0)
+                    {
+                        AddIfInWindow(transitRoots, right, startJde, endJde);
+                    }
+                    else if (Math.Sign(leftResidual) != Math.Sign(rightResidual))
+                    {
+                        double root = Bisect(
+                            left,
+                            right,
+                            jde => ResolveSignedHourAngle(body, new Moment(jde), longitudeDegrees, latitudeDegrees));
+                        double residualAtRoot = ResolveSignedHourAngle(
+                            body,
+                            new Moment(root),
+                            longitudeDegrees,
+                            latitudeDegrees);
+
+                        if (Math.Abs(residualAtRoot) <= 0.01)
+                        {
+                            AddIfInWindow(transitRoots, root, startJde, endJde);
+                        }
+                    }
                 }
             }
 
