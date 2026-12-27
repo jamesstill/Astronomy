@@ -131,15 +131,15 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 previousJde = sampleJde[i];
             }
 
-            for (int i = 1; i < sampleJde.Length - 1; i++)
+            for (int i = 1; i < sampleJde.Length; i++)
             {
-                if (Math.Abs(signedHourAngles[i]) <= Math.Abs(signedHourAngles[i - 1])
-                    && Math.Abs(signedHourAngles[i]) <= Math.Abs(signedHourAngles[i + 1]))
+                if (Math.Abs(signedHourAngles[i] - signedHourAngles[i - 1]) < 180.0
+                    && signedHourAngles[i - 1] * signedHourAngles[i] <= 0.0)
                 {
                     double left = sampleJde[i - 1];
-                    double right = sampleJde[i + 1];
-                    double leftResidual = ResolveSignedHourAngle(body, new Moment(left), longitudeDegrees, latitudeDegrees);
-                    double rightResidual = ResolveSignedHourAngle(body, new Moment(right), longitudeDegrees, latitudeDegrees);
+                    double right = sampleJde[i];
+                    double leftResidual = signedHourAngles[i - 1];
+                    double rightResidual = signedHourAngles[i];
 
                     if (leftResidual == 0.0)
                     {
