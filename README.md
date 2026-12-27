@@ -18,7 +18,9 @@ The library uses only the .NET base class library and has no third-party runtime
 # Basic Usage
 ## Moment
 
-A `Moment` represents UTC calendar components and exposes JDE/JD, MJD, day D, and century T values. Instantiate a `Moment` with a `DateTime` down to the optional millisecond.
+A `Moment` represents UTC calendar components and exposes JDE/JD, MJD, day D, and century T values. All calendar components use the proleptic Gregorian calendar, including dates before the 1582 reform, consistent with .NET `DateTime`. Years use astronomical numbering (year 0 is 1 BCE). Convert historical Julian-calendar dates to Gregorian dates before constructing a `Moment`; for example, 5 February 1570 Julian is 15 February 1570 Gregorian. This is a breaking change from the previous mixed-calendar behavior. Julian Day conversion supports Gregorian years starting at -4799, within the SOFA conversion range; `ToDateTime`, `AddDays`, and `AddHours` support years 1 through 9999.
+
+Instantiate a `Moment` with a `DateTime` down to the optional millisecond.
 ```
 DateTime d = new(2024, 1, 31);
 Moment m = new(d);

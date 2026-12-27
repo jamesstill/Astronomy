@@ -1,14 +1,22 @@
-﻿using System;
+﻿using ASCOM.Tools;
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using ASCOM.Tools;
 
 namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 {
     /// <summary>
     /// A moment is a specific point in time down to the optional millisecond.
-    /// Calculators assume that the passed in date is universal time.
     /// </summary>
+    /// <remarks>
+    /// The Moment struct uses the proleptic Gregorian calendar and astronomical year numbering,
+    /// essentially extending the Gregorian calendar backward to dates preceding its official
+    /// introduction. Constructor date components are interpreted as Gregorian. For historical
+    /// Julian-calendar dates, use <see cref="FromJulianCalendar"/>; for example, 5 February 1570
+    /// Julian is represented as 15 February 1570 Gregorian.
+    ///
+    /// Calculators assume that the passed in date is universal time.
+    /// </remarks>
     public readonly struct Moment : IEquatable<Moment>
     {
         public int Year { get; }
@@ -70,61 +78,130 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         }
 
         /// <summary>
-        /// Creates a Moment with a known Julian Day (JD) value.
+        /// Creates a Moment from a Julian Day (JD), using the proleptic Gregorian calendar.
         /// </summary>
         public Moment(double julianDay)
         {
             if (double.IsNaN(julianDay))
             {
-                throw new ArgumentException("julianDay must be a valid value.", nameof(julianDay));
+                throw new ArgumentException("Julian Day must be a valid value.", nameof(julianDay));
+            }
+            if (double.IsInfinity(julianDay))
+            {
+                throw new ArgumentOutOfRangeException(nameof(julianDay), "Julian Day must be finite.");
             }
 
-            double jd = julianDay + 0.5;
-            double Z = Math.Truncate(jd);
-            double F = jd - Z;
-
-            double A;
-            if (Z < 2299161)
+            int year = 0;
+            int month = 0;
+            int day = 0;
+            double fraction = 0;
+            if (Sofa.Jd2cal(julianDay, 0, ref year, ref month, ref day, ref fraction) != 0 || year < -4799)
             {
-                A = Z;
-            }
-            else
-            {
-                int a = (int)((Z - 1867216.25) / 36524.25);
-                A = Z + 1 + a - a / 4;
+                throw new ArgumentOutOfRangeException(nameof(julianDay), "Julian Day is outside the supported calendar range.");
             }
 
-            double B = A + 1524;
-            int C = (int)((B - 122.1) / 365.25);
-            double D = (int)(365.25 * C);
-            int E = (int)((B - D) / 30.6001);
-
-            double day = B - D - (int)(30.6001 * E) + F;
-
-            int M = E switch
+            long milliseconds = (long)Math.Round(fraction * 86400000.0);
+            if (milliseconds == 86400000)
             {
-                14 or 15 => E - 13,
-                _ => E - 1
+                if (Sofa.Jd2cal(julianDay, 1.0 / 86400000.0, ref year, ref month, ref day, ref fraction) != 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(julianDay), "Julian Day is outside the supported calendar range.");
+                }
+                milliseconds = 0;
+            }
+
+            TimeSpan time = TimeSpan.FromMilliseconds(milliseconds);
+            Year = year;
+            Month = month;
+            Day = day;
+            Hour = time.Hours;
+            Minute = time.Minutes;
+            Second = time.Seconds;
+            Millisecond = time.Milliseconds;
+        }
+
+        /// <summary>
+        /// Creates a <see cref="Moment"/> from a historical Julian-calendar date
+        /// (for example, pre-1582 observations or Meeus test cases). The returned 
+        /// <see cref="Moment"/> stores the equivalent proleptic Gregorian date.
+        /// </summary>
+        /// <remarks>
+        /// For example, 5 February 1570 Julian is equivalent to 15 February 1570 Gregorian.
+        /// Moment.FromJulianCalendar(1570, 2, 5) will return a <see cref="Moment"/> with 
+        /// Year=1570, Month=2, Day=15.
+        /// </remarks>
+        public static Moment FromJulianCalendar(
+            int year, int month, int day, int hour = 0, int minute = 0, int second = 0, int millisecond = 0)
+        {
+            if (month < 1 || month > 12)
+            {
+                throw new ArgumentOutOfRangeException(nameof(month));
+            }
+            int daysInMonth = month switch
+            {
+                2 => year % 4 == 0 ? 29 : 28,
+                4 or 6 or 9 or 11 => 30,
+                _ => 31
             };
-
-            int Y = M switch
+            if (day < 1 || day > daysInMonth)
             {
-                1 or 2 => C - 4715,
-                _ => C - 4716
-            };
+                throw new ArgumentOutOfRangeException(nameof(day));
+            }
+            if (hour < 0 || hour > 23)
+            {
+                throw new ArgumentOutOfRangeException(nameof(hour));
+            }
+            if (minute < 0 || minute > 59)
+            {
+                throw new ArgumentOutOfRangeException(nameof(minute));
+            }
+            if (second < 0 || second > 59)
+            {
+                throw new ArgumentOutOfRangeException(nameof(second));
+            }
+            if (millisecond < 0 || millisecond > 999)
+            {
+                throw new ArgumentOutOfRangeException(nameof(millisecond));
+            }
 
-            Year = Y;
-            Month = M;
+            long y = month <= 2 ? (long)year - 1 : year;
+            int m = month <= 2 ? month + 12 : month;
+            double dayFrac = (hour + (minute / 60.0) + ((second + millisecond / 1000.0) / 3600.0)) / 24.0;
 
-            var ts = TimeSpan.FromDays(day);
-            Day = ts.Days;
-            Hour = ts.Hours;
-            Minute = ts.Minutes;
-            Second = ts.Seconds;
-            Millisecond = ts.Milliseconds;
+            double jd = Math.Floor(365.25 * (y + 4716))
+                      + Math.Floor(30.6001 * (m + 1))
+                      + day + dayFrac - 1524.5;
+
+            return new Moment(jd);
         }
 
         public static Moment GetDefaultUtcNowMoment() => new Moment(DateTime.UtcNow);
+
+        /// <summary>
+        /// Adds hours to this UTC calendar moment.
+        /// </summary>
+        public Moment AddHours(double hours)
+        {
+            if (!double.IsFinite(hours))
+            {
+                throw new ArgumentOutOfRangeException(nameof(hours), "Hours must be finite.");
+            }
+
+            return AddDays(hours / 24.0);
+        }
+
+        /// <summary>
+        /// Adds days to this UTC calendar moment.
+        /// </summary>
+        public Moment AddDays(double days)
+        {
+            if (!double.IsFinite(days))
+            {
+                throw new ArgumentOutOfRangeException(nameof(days), "Days must be finite.");
+            }
+
+            return new Moment(JDE + days);
+        }
 
         /// <summary>
         /// Converts calendar date to decimal date.
@@ -186,37 +263,27 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 
         /// <summary>
         /// A Julian Day (JD) is a continuous count of days and fractions thereof
-        /// starting at 1 Jan -4712 at noon UTC to a given point in time thereafter.
+        /// starting at noon on 24 November -4713 in the proleptic Gregorian calendar.
         /// </summary>
         public double JDE
         {
             get
             {
-                if (IsGregorianDate())
+                if (Hour < 0 || Hour > 23 || Minute < 0 || Minute > 59
+                    || Second < 0 || Second > 59 || Millisecond < 0 || Millisecond > 999)
                 {
-                    double mjdZero = 0;
-                    double mjd = 0;
-                    int status = Sofa.Cal2jd(Year, Month, Day, ref mjdZero, ref mjd);
-                    if (status >= 0)
-                    {
-                        double fractionOfDay = (Hour + (Minute / 60.0) + ((Second + Millisecond / 1000.0) / 3600.0)) / 24.0;
-                        return mjdZero + mjd + fractionOfDay;
-                    }
+                    throw new ArgumentOutOfRangeException(nameof(Hour), "Moment contains invalid time components.");
                 }
 
-                int Y = Year;
-                int M = Month;
-                double B = 0;
-
-                if (M == 1 || M == 2)
+                double mjdZero = 0;
+                double mjd = 0;
+                if (Sofa.Cal2jd(Year, Month, Day, ref mjdZero, ref mjd) != 0)
                 {
-                    Y -= 1;
-                    M += 12;
+                    throw new ArgumentOutOfRangeException(nameof(Year), "Moment contains an invalid or unsupported Gregorian date.");
                 }
 
-                return Math.Floor(365.25 * (Y + 4716))
-                     + Math.Floor(30.6001 * (M + 1))
-                     + DayOfMonth + B - 1524.5;
+                double fractionOfDay = (Hour + (Minute / 60.0) + ((Second + Millisecond / 1000.0) / 3600.0)) / 24.0;
+                return mjdZero + mjd + fractionOfDay;
             }
         }
 
@@ -237,30 +304,6 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         public double DayD => JDE - Constants.J2000;
 
         /// <summary>
-        /// Pope Gregory introduced the Gregorian calendar in October 1582 when the
-        /// calendar had drifted 10 days. Dates on or before 4 Oct 1582 are Julian dates
-        /// and dates on or after 15 Oct 1582 are Gregorian dates. Any date in the gap
-        /// (5–14 Oct 1582) returns false for both.
-        /// </summary>
-        public bool IsJulianDate()
-        {
-            if (Year > 1582) return false;
-            if (Year < 1582) return true;
-            if (Month > 10) return false;
-            if (Month < 10) return true;
-            return Day <= 4;
-        }
-
-        public bool IsGregorianDate()
-        {
-            if (Year > 1582) return true;
-            if (Year < 1582) return false;
-            if (Month > 10) return true;
-            if (Month < 10) return false;
-            return Day >= 15;
-        }
-
-        /// <summary>
         /// Given a TimeSpan with a Second value like 23 and a Millisecond value like 999
         /// return rounded value where 23.999 == 24 or 23.499 == 23.
         /// </summary>
@@ -269,7 +312,14 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             return (int)Math.Round(ts.Seconds + (ts.Milliseconds / 1000.0));
         }
 
-        public bool Equals(Moment other) => JDE.Equals(other.JDE);
+        public bool Equals(Moment other) =>
+            Year == other.Year
+            && Month == other.Month
+            && Day == other.Day
+            && Hour == other.Hour
+            && Minute == other.Minute
+            && Second == other.Second
+            && Millisecond == other.Millisecond;
 
         public override bool Equals([NotNullWhen(true)] object? obj) =>
             obj is Moment other && Equals(other);
@@ -289,6 +339,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
 
         public static bool operator !=(Moment m1, Moment m2) => !m1.Equals(m2);
 
-        public override int GetHashCode() => JDE.GetHashCode();
+        public override int GetHashCode() =>
+            HashCode.Combine(Year, Month, Day, Hour, Minute, Second, Millisecond);
     }
 }

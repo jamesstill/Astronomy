@@ -17,6 +17,10 @@ Definitions describe the meaning used by `SquareWidget.Astronomy.Core`.
 - **Satellite:** A Jupiter satellite or other body represented by name and apparent rectangular coordinates `X` and `Y` in the plane perpendicular to the observer-to-planet line of sight.
 - **SatellitePositions:** A date with the corresponding collection of `Satellite` positions.
 - **SeasonalEvent:** An equinox or solstice milestone paired with an estimated UTC `Moment`.
+- **RiseTransitSetTimes:** The three nullable UTC event moments returned for one celestial body and observer window. A non-occurring or circumpolar event is `null`.
+- **Meridian transit:** The moment at which a body has local hour angle `H = 0`; it does not depend on the rise/set horizon altitude.
+- **Rise/Set horizon crossing:** A crossing of the configured apparent horizon altitude, conventionally -0.8333 degrees for the Sun, -0.5667 degrees for planets, and a lunar parallax formula for the Moon.
+- **Half-open event window:** The UTC interval `[start, end)`, in which `start` is included and `end` is excluded.
 - **Apside:** A point of greatest or least separation between an orbiting body and its primary. Perigee/apogee apply to the Moon; perihelion/aphelion apply to planets.
 - **Eclipse magnitude:** The fraction of a solar or lunar diameter covered at greatest eclipse for the eclipse model in use.
 - **Solar eclipse gamma:** The least distance from the Moon's shadow axis to Earth's center, expressed in Earth equatorial radii. Negative and positive values indicate opposite sides of the central axis.
@@ -25,7 +29,7 @@ Definitions describe the meaning used by `SquareWidget.Astronomy.Core`.
 
 ## Time and Epochs
 
-- **Moment:** A specific calendar point represented by UTC-oriented components down to optional milliseconds. It is the shared time input for calculations and celestial objects.
+- **Moment:** A specific calendar point represented by UTC-oriented proleptic Gregorian components down to optional milliseconds, using astronomical year numbering. It is the shared time input for calculations and celestial objects.
 - **JDE:** Julian Day Ephemeris, the library's Julian-day representation used for astronomical calculations.
 - **JD:** Julian Date. Public `Moment` behavior is expressed as JDE/Julian-day values even though some variable names and examples may use JD or Julian Day.
 - **MJD:** Modified Julian Date, computed as JDE minus 2400000.5.

@@ -103,7 +103,9 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Stars
         /// Jean Meeus, Astronomical Algorithms, 2nd Ed, Chapter 25.
         /// </summary>
         /// <returns></returns>
-        public EquatorialCoordinates GetGeocentricPosition()
+        public EquatorialCoordinates GetGeocentricPosition() => GetGeocentricPosition(_moment);
+
+        internal EquatorialCoordinates GetGeocentricPosition(Moment orientationMoment)
         {
             double T = _moment.T;
 
@@ -115,7 +117,7 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Stars
             Degrees L = new(TrueLongitude - 0.00569 - (0.00478 * Math.Sin(Ω)));
             Radians λ = new(L);
 
-            Earth earth = new(_moment);
+            Earth earth = new(orientationMoment);
             double meanObliquity = earth.MeanObliquity.ToDegrees();
 
             // True obliquity of the ecliptic (Meeus 25.8)

@@ -111,14 +111,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
                 throw new ArgumentOutOfRangeException(nameof(moment), "Moment must contain valid calendar and time components.");
             }
 
-            if (moment.Year == 1582 && moment.Month == 10 && moment.Day is > 4 and < 15)
-            {
-                throw new ArgumentOutOfRangeException(nameof(moment), "Moment cannot fall in the Gregorian calendar transition gap.");
-            }
-
-            bool isLeapYear = moment.IsGregorianDate()
-                ? moment.Year % 4 == 0 && (moment.Year % 100 != 0 || moment.Year % 400 == 0)
-                : moment.Year % 4 == 0;
+            bool isLeapYear = moment.Year % 4 == 0 && (moment.Year % 100 != 0 || moment.Year % 400 == 0);
             int daysInMonth = moment.Month switch
             {
                 2 => isLeapYear ? 29 : 28,

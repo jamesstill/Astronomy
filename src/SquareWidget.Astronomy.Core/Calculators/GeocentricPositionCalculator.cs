@@ -15,9 +15,12 @@ namespace SquareWidget.Astronomy.Core.Calculators
         /// <summary>
         /// Calculate the apparent geocentric position of a planet in its elliptical orbit.
         /// </summary>
-        public static GeocentricPosition Calculate(DateTime datetime, string planetName)
+        public static GeocentricPosition Calculate(DateTime datetime, string planetName) =>
+            Calculate(datetime, planetName, new Moment(datetime));
+
+        internal static GeocentricPosition Calculate(DateTime datetime, string planetName, Moment orbitalMoment)
         {
-            Moment moment = new(datetime);
+            Moment moment = orbitalMoment;
 
             // Earth's heliocentric rectangular coordinates at time t (constant across light-time iterations)
             Earth earth = new(moment);
@@ -53,7 +56,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
             {
                 iterations++;
 
-                DateTime lightTimeAdjusted = datetime.Subtract(nextLightTime);
+                DateTime lightTimeAdjusted = orbitalMoment.ToDateTime().Subtract(nextLightTime);
                 moment = new Moment(lightTimeAdjusted);
 
                 planet = PlanetFactory.Create(planetName, moment);
@@ -78,7 +81,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
             Radians b = new(Math.Atan2(z, Math.Sqrt(x * x + y * y)));
 
             // Correct longitude λ for Earth's nutation
-            Nutation n = earth.Nutation;
+            Nutation n = new Earth(new Moment(datetime)).Nutation;
             l = new Radians(l + n.ΔΨ.ToRadians());
 
             Degrees λ = l.ToDegrees().ToReducedAngle();

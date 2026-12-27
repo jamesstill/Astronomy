@@ -46,7 +46,7 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Moons
             // Fetch geocentric coordinates and distance at TT, as required by the lunar theory.
             (double longitudeDegrees, double latitudeDegrees, double distanceKilometers) = CalculateGeocentricPosition(terrestrialTime);
 
-            Degrees obliquity = new Earth(terrestrialTime).MeanObliquity.ToDegrees();
+            Degrees obliquity = new Earth(moment).MeanObliquity.ToDegrees();
 
             _geocentricEclipticalCoordinates = new EclipticalCoordinates(
                 new Degrees(longitudeDegrees).ToRadians(),
@@ -55,7 +55,7 @@ namespace SquareWidget.Astronomy.Core.CelestialObjects.Moons
 
             _geocentricEquatorialCoordinates = new EquatorialCoordinates(_geocentricEclipticalCoordinates);
 
-            Earth earth = new Earth(terrestrialTime);
+            Earth earth = new Earth(moment);
             _nutation = earth.Nutation;
 
             double apparentLongitudeDegrees = longitudeDegrees + _nutation.ΔΨ.ToDecimalDegrees();

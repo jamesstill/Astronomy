@@ -6,6 +6,28 @@ namespace SquareWidget.Astronomy.Core.Tests
     public class TopocentricConverterTests
     {
         [Fact]
+        public void ToTopocentricPosition_AcceptsGregorianReformDates()
+        {
+            Moment moment = new(1582, 10, 10, 0, 0);
+            EquatorialCoordinates position = new(new SexagesimalAngle(0), new RightAscension(0), new Degrees(0));
+
+            EquatorialCoordinates result = TopocentricParallax.ToTopocentric(
+                position, moment, new Degrees(0), new Degrees(0), 0, new Degrees(0.25));
+
+            Assert.True(double.IsFinite(result.α.ToDecimalDegrees()));
+        }
+
+        [Fact]
+        public void ToTopocentricPosition_RejectsJulianOnlyLeapDate()
+        {
+            Moment moment = new(1500, 2, 29, 0, 0);
+            EquatorialCoordinates position = new(new SexagesimalAngle(0), new RightAscension(0), new Degrees(0));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => TopocentricParallax.ToTopocentric(
+                position, moment, new Degrees(0), new Degrees(0), 0, new Degrees(0.25)));
+        }
+
+        [Fact]
         public void ToTopocentricPosition_MatchesTopocentricParallax()
         {
             Moment moment = new(2024, 1, 1, 0, 0);
