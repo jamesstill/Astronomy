@@ -346,7 +346,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
             double latitudeDegrees,
             double longitudeDegrees)
         {
-            double hourAngle = (double)new SiderealTime(moment).GreenwichMean
+            double hourAngle = (double)new SiderealTime(moment).GreenwichApparent
                 + longitudeDegrees
                 - coordinates.α.ToDecimalDegrees();
 
