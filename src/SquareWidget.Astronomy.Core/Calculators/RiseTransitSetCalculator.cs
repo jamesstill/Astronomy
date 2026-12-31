@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SquareWidget.Astronomy.Core;
 using SquareWidget.Astronomy.Core.CelestialObjects;
 using SquareWidget.Astronomy.Core.CelestialObjects.Moons;
 using SquareWidget.Astronomy.Core.CelestialObjects.Planets;
@@ -37,17 +38,120 @@ namespace SquareWidget.Astronomy.Core.Calculators
         {
             ValidateInputs(body, start, end, latitude, longitude, horizonAltitude);
 
+            double latitudeDegrees = latitude;
+            double longitudeDegrees = longitude;
+            ValidateLatitude(latitudeDegrees);
+            ValidateLongitude(longitudeDegrees);
+
+            return CalculateCore(
+                start,
+                end,
+                latitudeDegrees,
+                longitudeDegrees,
+                moment => ResolveEquatorialCoordinates(body, moment),
+                moment => horizonAltitude.HasValue
+                    ? horizonAltitude.Value
+                    : ResolveDefaultHorizonAltitude(body, moment));
+        }
+
+        /// <summary>
+        /// Calculates rise, transit, and set times from apparent equatorial observations evaluated
+        /// at each candidate UTC moment. A supplied horizontal parallax applies a topocentric
+        /// correction using the observer location and elevation. The default horizon is caller-defined;
+        /// use 0 degrees for a geometric horizon or about -0.5667 degrees for standard refraction.
+        /// </summary>
+        /// <param name="observeAt">Returns geocentric apparent coordinates and optional horizontal parallax at the requested moment.</param>
+        /// <param name="defaultHorizonAltitude">Horizon altitude used unless <paramref name="horizonAltitude"/> overrides it.</param>
+        /// <param name="start">Inclusive start of the UTC calculation interval.</param>
+        /// <param name="end">Exclusive end of the UTC calculation interval.</param>
+        /// <param name="latitude">Observer geodetic latitude, north positive.</param>
+        /// <param name="longitude">Observer longitude, east positive.</param>
+        /// <param name="horizonAltitude">Optional horizon altitude override, including refraction or semidiameter adjustments.</param>
+        /// <param name="elevationMeters">Observer elevation above sea level, used for topocentric parallax.</param>
+        public static RiseTransitSetTimes Calculate(
+            Func<Moment, BodyObservation> observeAt,
+            Degrees defaultHorizonAltitude,
+            Moment start,
+            Moment end,
+            Degrees latitude,
+            Degrees longitude,
+            Degrees? horizonAltitude = null,
+            double elevationMeters = 0.0)
+        {
+            ValidateObservationInputs(
+                observeAt, defaultHorizonAltitude, start, end, latitude, longitude, horizonAltitude, elevationMeters);
+
+            double latitudeDegrees = latitude;
+            double longitudeDegrees = longitude;
+            Degrees selectedHorizon = horizonAltitude ?? defaultHorizonAltitude;
+
+            return CalculateCore(
+                start,
+                end,
+                latitudeDegrees,
+                longitudeDegrees,
+                moment =>
+                {
+                    BodyObservation observation = observeAt(moment);
+                    EquatorialCoordinates coordinates = observation.EquatorialCoordinates;
+                    ValidateCoordinates(coordinates);
+
+                    return observation.HorizontalParallax.HasValue
+                        ? TopocentricParallax.ToTopocentric(
+                            coordinates,
+                            moment,
+                            latitude,
+                            longitude,
+                            elevationMeters,
+                            observation.HorizontalParallax.Value)
+                        : coordinates;
+                },
+                _ => selectedHorizon);
+        }
+
+        /// <summary>
+        /// Calculates events over the 24 hours beginning at <paramref name="start"/>.
+        /// </summary>
+        public static RiseTransitSetTimes Calculate(
+            Func<Moment, BodyObservation> observeAt,
+            Degrees defaultHorizonAltitude,
+            Moment start,
+            Degrees latitude,
+            Degrees longitude,
+            Degrees? horizonAltitude = null,
+            double elevationMeters = 0.0) =>
+            Calculate(
+                observeAt,
+                defaultHorizonAltitude,
+                start,
+                start.AddHours(24),
+                latitude,
+                longitude,
+                horizonAltitude,
+                elevationMeters);
+
+        public static RiseTransitSetTimes Calculate(
+            CelestialBody body,
+            Moment start,
+            Degrees latitude,
+            Degrees longitude,
+            Degrees? horizonAltitude = null) =>
+            Calculate(body, start, start.AddHours(24), latitude, longitude, horizonAltitude);
+
+        private static RiseTransitSetTimes CalculateCore(
+            Moment start,
+            Moment end,
+            double latitudeDegrees,
+            double longitudeDegrees,
+            Func<Moment, EquatorialCoordinates> coordinatesAt,
+            Func<Moment, double> horizonAt)
+        {
             double startJde = start.JDE;
             double endJde = end.JDE;
             if (endJde <= startJde)
             {
                 throw new ArgumentOutOfRangeException(nameof(end), "End must be later than start.");
             }
-
-            double latitudeDegrees = latitude;
-            double longitudeDegrees = longitude;
-            ValidateLatitude(latitudeDegrees);
-            ValidateLongitude(longitudeDegrees);
 
             double[] sampleJde = CreateSamples(startJde, endJde);
             List<double> riseRoots = new();
@@ -56,30 +160,22 @@ namespace SquareWidget.Astronomy.Core.Calculators
 
             double previousResidual = double.NaN;
             double previousJde = double.NaN;
-
             double[] signedHourAngles = new double[sampleJde.Length];
 
             for (int i = 0; i < sampleJde.Length; i++)
             {
                 Moment candidate = new(sampleJde[i]);
-                EquatorialCoordinates coordinates = ResolveEquatorialCoordinates(body, candidate);
+                EquatorialCoordinates coordinates = coordinatesAt(candidate);
                 (double altitude, double hourAngle) = CalculateAltitudeAndHourAngle(
-                    candidate,
-                    coordinates,
-                    latitudeDegrees,
-                    longitudeDegrees);
-
-                double horizon = horizonAltitude.HasValue
-                    ? horizonAltitude.Value
-                    : ResolveDefaultHorizonAltitude(body, candidate);
-
+                    candidate, coordinates, latitudeDegrees, longitudeDegrees);
+                double horizon = horizonAt(candidate);
                 signedHourAngles[i] = hourAngle;
 
                 if (i > 0)
                 {
                     double altitudeResidual = altitude - horizon;
                     Func<double, double> residual = jde => ResolveAltitudeResidual(
-                        body, new Moment(jde), latitudeDegrees, longitudeDegrees, horizonAltitude);
+                        coordinatesAt, horizonAt, new Moment(jde), latitudeDegrees, longitudeDegrees);
                     FindAltitudeRoots(previousJde, sampleJde[i], previousResidual, altitudeResidual,
                         residual, riseRoots, setRoots, startJde, endJde);
                 }
@@ -111,12 +207,10 @@ namespace SquareWidget.Astronomy.Core.Calculators
                         double root = Bisect(
                             left,
                             right,
-                            jde => ResolveSignedHourAngle(body, new Moment(jde), longitudeDegrees, latitudeDegrees));
+                            jde => ResolveSignedHourAngle(
+                                coordinatesAt, new Moment(jde), longitudeDegrees, latitudeDegrees));
                         double residualAtRoot = ResolveSignedHourAngle(
-                            body,
-                            new Moment(root),
-                            longitudeDegrees,
-                            latitudeDegrees);
+                            coordinatesAt, new Moment(root), longitudeDegrees, latitudeDegrees);
 
                         if (Math.Abs(residualAtRoot) <= 0.01)
                         {
@@ -135,14 +229,6 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 FirstInWindow(transitRoots, startJde, endJde),
                 FirstInWindow(setRoots, startJde, endJde));
         }
-
-        public static RiseTransitSetTimes Calculate(
-            CelestialBody body,
-            Moment start,
-            Degrees latitude,
-            Degrees longitude,
-            Degrees? horizonAltitude = null) =>
-            Calculate(body, start, start.AddHours(24), latitude, longitude, horizonAltitude);
 
         private static void ValidateInputs(
             CelestialBody body,
@@ -286,6 +372,76 @@ namespace SquareWidget.Astronomy.Core.Calculators
             return -0.5667;
         }
 
+        private static void ValidateObservationInputs(
+            Func<Moment, BodyObservation> observeAt,
+            Degrees defaultHorizonAltitude,
+            Moment start,
+            Moment end,
+            Degrees latitude,
+            Degrees longitude,
+            Degrees? horizonAltitude,
+            double elevationMeters)
+        {
+            if (observeAt == null)
+            {
+                throw new ArgumentNullException(nameof(observeAt));
+            }
+
+            ValidateMoment(start, nameof(start));
+            ValidateMoment(end, nameof(end));
+
+            double defaultHorizonDegrees = defaultHorizonAltitude;
+            ValidateHorizonAltitude(defaultHorizonDegrees, nameof(defaultHorizonAltitude));
+            if (horizonAltitude.HasValue)
+            {
+                double overrideDegrees = horizonAltitude.Value;
+                ValidateHorizonAltitude(overrideDegrees, nameof(horizonAltitude));
+            }
+
+            double latitudeDegrees = latitude;
+            double longitudeDegrees = longitude;
+            ValidateFinite(latitudeDegrees, nameof(latitude));
+            ValidateFinite(longitudeDegrees, nameof(longitude));
+            ValidateLatitude(latitudeDegrees);
+            ValidateLongitude(longitudeDegrees);
+
+            if (!double.IsFinite(elevationMeters) || elevationMeters <= -Earth.EquatorialRadiusMeters)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(elevationMeters),
+                    "Elevation must be finite and greater than the negative Earth equatorial radius.");
+            }
+
+            if (end.JDE <= start.JDE)
+            {
+                throw new ArgumentOutOfRangeException(nameof(end), "End must be later than start.");
+            }
+        }
+
+        private static void ValidateHorizonAltitude(double horizonDegrees, string parameterName)
+        {
+            ValidateFinite(horizonDegrees, parameterName);
+            if (horizonDegrees < -90.0 || horizonDegrees > 90.0)
+            {
+                throw new ArgumentOutOfRangeException(parameterName, "Horizon altitude must be between -90 and 90 degrees.");
+            }
+        }
+
+        private static void ValidateCoordinates(EquatorialCoordinates coordinates)
+        {
+            double rightAscensionDegrees = coordinates.α.ToDecimalDegrees();
+            double declinationDegrees = coordinates.δ;
+            if (!double.IsFinite(rightAscensionDegrees)
+                || !double.IsFinite(declinationDegrees)
+                || declinationDegrees < -90.0
+                || declinationDegrees > 90.0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(coordinates),
+                    "Equatorial coordinates must be finite and declination must be between -90 and 90 degrees.");
+            }
+        }
+
         private static (double AltitudeDegrees, double SignedHourAngleDegrees) CalculateAltitudeAndHourAngle(
             Moment moment,
             EquatorialCoordinates coordinates,
@@ -310,33 +466,29 @@ namespace SquareWidget.Astronomy.Core.Calculators
         }
 
         private static double ResolveAltitudeResidual(
-            CelestialBody body,
+            Func<Moment, EquatorialCoordinates> coordinatesAt,
+            Func<Moment, double> horizonAt,
             Moment moment,
             double latitudeDegrees,
-            double longitudeDegrees,
-            Degrees? horizonAltitude)
+            double longitudeDegrees)
         {
-            EquatorialCoordinates coordinates = ResolveEquatorialCoordinates(body, moment);
+            EquatorialCoordinates coordinates = coordinatesAt(moment);
             (double altitude, _) = CalculateAltitudeAndHourAngle(
                 moment,
                 coordinates,
                 latitudeDegrees,
                 longitudeDegrees);
 
-            double horizon = horizonAltitude.HasValue
-                ? horizonAltitude.Value
-                : ResolveDefaultHorizonAltitude(body, moment);
-
-            return altitude - horizon;
+            return altitude - horizonAt(moment);
         }
 
         private static double ResolveSignedHourAngle(
-            CelestialBody body,
+            Func<Moment, EquatorialCoordinates> coordinatesAt,
             Moment moment,
             double longitudeDegrees,
             double latitudeDegrees)
         {
-            EquatorialCoordinates coordinates = ResolveEquatorialCoordinates(body, moment);
+            EquatorialCoordinates coordinates = coordinatesAt(moment);
             (_, double hourAngle) = CalculateAltitudeAndHourAngle(
                 moment,
                 coordinates,

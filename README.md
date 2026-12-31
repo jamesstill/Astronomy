@@ -323,6 +323,24 @@ R: 1.4962191891309637
 ## Calculators
 Calculators are standalone static classes used to compute an output. All calculators have a method `Calculate` that expect one or more arguments and when called return the calculated results.
 
+### Rise, Transit, and Set Calculator
+`RiseTransitSetCalculator` accepts a `CelestialBody` for convenient Sun, Moon, and planet calculations. It returns the first events within a half-open UTC interval `[start, end)`; events outside the interval, including circumpolar rise or set events, are `null`. Defaults use Meeus's apparent horizon conventions: -0.8333 degrees for the Sun, `0.7275 * horizontalParallax - 0.5667` degrees for the Moon, and -0.5667 degrees for planets. Supply `horizonAltitude` to override the default.
+
+For caller-defined ephemerides and thresholds, pass an observation function that returns geocentric apparent equatorial coordinates and optional horizontal parallax. A supplied parallax applies topocentric correction using the observer's latitude, longitude, and optional elevation. The caller chooses `defaultHorizonAltitude` (0 degrees for geometric crossings or about -0.5667 degrees for standard refraction); `horizonAltitude` can override it to include a custom refraction or semidiameter convention. The observation function is evaluated repeatedly at candidate UTC moments and should return the position for the requested moment.
+
+```csharp
+RiseTransitSetTimes events = RiseTransitSetCalculator.Calculate(
+    moment => new BodyObservation(
+        GetGeocentricApparentCoordinates(moment),
+        GetHorizontalParallax(moment)),
+    new Degrees(-0.5667),
+    start,
+    end,
+    latitude,
+    longitude,
+    elevationMeters: 1200);
+```
+
 ### Nutation Calculator
 The Nutation Calculator returns the Earth's nutation components for a given `DateTime`. The algorithm uses periodic terms taken from the [IAU SOFA](https://iausofa.org) system.
 ```

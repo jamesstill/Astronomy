@@ -396,6 +396,68 @@ namespace SquareWidget.Astronomy.Core.Tests
         }
 
         [Fact]
+        public void ObservationOverload_UsesPerMomentPositionsAndCustomHorizon()
+        {
+            Moment start = new(2024, 3, 20, 0, 0);
+            EquatorialCoordinates coordinates = new(
+                new SexagesimalAngle(0.0), new RightAscension(0.0), new Degrees(23.4));
+            HashSet<double> observedMoments = new();
+            BodyObservation ObserveAt(Moment moment)
+            {
+                observedMoments.Add(moment.JDE);
+                return new BodyObservation(coordinates);
+            }
+
+            RiseTransitSetTimes geometric = RiseTransitSetCalculator.Calculate(
+                ObserveAt,
+                new Degrees(0),
+                start,
+                new Degrees(0),
+                new Degrees(0));
+            RiseTransitSetTimes raisedHorizon = RiseTransitSetCalculator.Calculate(
+                ObserveAt,
+                new Degrees(0),
+                start,
+                new Degrees(0),
+                new Degrees(0),
+                new Degrees(10));
+
+            Assert.NotNull(geometric.Rise);
+            Assert.NotNull(geometric.Transit);
+            Assert.NotNull(geometric.Set);
+            Assert.NotNull(raisedHorizon.Rise);
+            Assert.True(observedMoments.Count > 100);
+            Assert.True(Math.Abs((raisedHorizon.Rise.Value.JDE - geometric.Rise.Value.JDE) * 86400) > 60);
+        }
+
+        [Fact]
+        public void ObservationOverload_AppliesTopocentricParallax()
+        {
+            Moment start = new(2024, 3, 20, 0, 0);
+            double rightAscension = (double)new SiderealTime(start).GreenwichApparent - 30.0;
+            EquatorialCoordinates coordinates = new(
+                new SexagesimalAngle(20.0), new RightAscension(rightAscension), new Degrees(23.4));
+
+            RiseTransitSetTimes geocentric = RiseTransitSetCalculator.Calculate(
+                _ => new BodyObservation(coordinates),
+                new Degrees(-0.5667),
+                start,
+                new Degrees(45),
+                new Degrees(0));
+            RiseTransitSetTimes topocentric = RiseTransitSetCalculator.Calculate(
+                _ => new BodyObservation(coordinates, new Degrees(5)),
+                new Degrees(-0.5667),
+                start,
+                new Degrees(45),
+                new Degrees(0),
+                elevationMeters: 1000);
+
+            Assert.NotNull(geocentric.Rise);
+            Assert.NotNull(topocentric.Rise);
+            Assert.True(Math.Abs((topocentric.Rise.Value.JDE - geocentric.Rise.Value.JDE) * 86400) > 10);
+        }
+
+        [Fact]
         public void JupiterVenusOccultation_ReturnsRiseTransitSetTimes()
         {
             // Historical Jupiter-Venus close approach on February 15, 1570 (proleptic Gregorian).
