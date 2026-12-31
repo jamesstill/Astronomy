@@ -92,6 +92,32 @@ namespace SquareWidget.Astronomy.Core.Tests
         }
 
         [Fact]
+        public void RiseExactlyAtWindowEnd_IsExcludedFromClassification()
+        {
+            Moment end = new(2024, 3, 20, 6, 0);
+            Moment start = end.AddHours(-10.0 / 60.0);
+            EquatorialCoordinates coordinates = new(
+                new SexagesimalAngle(0), new RightAscension(0), new Degrees(0));
+            double hourAngle = ((double)new SiderealTime(end).GreenwichApparent + 180.0) % 360.0;
+            hourAngle = (hourAngle + 360.0) % 360.0 - 180.0;
+            double horizon = Math.Asin(Math.Cos(hourAngle * Math.PI / 180.0)) * 180.0 / Math.PI;
+
+            RiseTransitSetResult result = RiseTransitSetCalculator.CalculateWithStatus(
+                _ => new BodyObservation(coordinates), new Degrees(horizon),
+                start, end, new Degrees(0), new Degrees(0));
+            RiseTransitSetResult beforeEnd = RiseTransitSetCalculator.CalculateWithStatus(
+                _ => new BodyObservation(coordinates), new Degrees(horizon - 0.1),
+                start, end, new Degrees(0), new Degrees(0));
+
+            Assert.Equal(HorizonCrossingState.NeverRises, result.State);
+            Assert.Null(result.Rise);
+            Assert.Null(result.Set);
+            Assert.Equal(HorizonCrossingState.Normal, beforeEnd.State);
+            Assert.NotNull(beforeEnd.Rise);
+            Assert.True(beforeEnd.Rise.Value.JDE < end.JDE);
+        }
+
+        [Fact]
         public void Moon_ReturnsAllEventsWithin24HourWindow()
         {
             Moment start = new(2024, 1, 15, 0, 0);
