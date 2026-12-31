@@ -34,6 +34,19 @@ namespace SquareWidget.Astronomy.Core.Calculators
             Moment end,
             Degrees latitude,
             Degrees longitude,
+            Degrees? horizonAltitude = null) =>
+            CalculateWithStatus(body, start, end, latitude, longitude, horizonAltitude).Times;
+
+        /// <summary>
+        /// Calculates the first rise, transit, and set times and classifies horizon behavior within
+        /// the requested half-open UTC interval. A no-crossing state describes only this interval.
+        /// </summary>
+        public static RiseTransitSetResult CalculateWithStatus(
+            CelestialBody body,
+            Moment start,
+            Moment end,
+            Degrees latitude,
+            Degrees longitude,
             Degrees? horizonAltitude = null)
         {
             ValidateInputs(body, start, end, latitude, longitude, horizonAltitude);
@@ -69,6 +82,22 @@ namespace SquareWidget.Astronomy.Core.Calculators
         /// <param name="horizonAltitude">Optional horizon altitude override, including refraction or semidiameter adjustments.</param>
         /// <param name="elevationMeters">Observer elevation above sea level, used for topocentric parallax.</param>
         public static RiseTransitSetTimes Calculate(
+            Func<Moment, BodyObservation> observeAt,
+            Degrees defaultHorizonAltitude,
+            Moment start,
+            Moment end,
+            Degrees latitude,
+            Degrees longitude,
+            Degrees? horizonAltitude = null,
+            double elevationMeters = 0.0) =>
+            CalculateWithStatus(
+                observeAt, defaultHorizonAltitude, start, end, latitude, longitude, horizonAltitude, elevationMeters).Times;
+
+        /// <summary>
+        /// Calculates events and horizon-crossing state from caller-provided observations evaluated
+        /// at candidate moments within the requested half-open UTC interval.
+        /// </summary>
+        public static RiseTransitSetResult CalculateWithStatus(
             Func<Moment, BodyObservation> observeAt,
             Degrees defaultHorizonAltitude,
             Moment start,
@@ -130,6 +159,25 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 horizonAltitude,
                 elevationMeters);
 
+        /// <summary>Calculates events and horizon state over the 24 hours beginning at <paramref name="start"/>.</summary>
+        public static RiseTransitSetResult CalculateWithStatus(
+            Func<Moment, BodyObservation> observeAt,
+            Degrees defaultHorizonAltitude,
+            Moment start,
+            Degrees latitude,
+            Degrees longitude,
+            Degrees? horizonAltitude = null,
+            double elevationMeters = 0.0) =>
+            CalculateWithStatus(
+                observeAt,
+                defaultHorizonAltitude,
+                start,
+                start.AddHours(24),
+                latitude,
+                longitude,
+                horizonAltitude,
+                elevationMeters);
+
         public static RiseTransitSetTimes Calculate(
             CelestialBody body,
             Moment start,
@@ -138,7 +186,16 @@ namespace SquareWidget.Astronomy.Core.Calculators
             Degrees? horizonAltitude = null) =>
             Calculate(body, start, start.AddHours(24), latitude, longitude, horizonAltitude);
 
-        private static RiseTransitSetTimes CalculateCore(
+        /// <summary>Calculates events and horizon state over the 24 hours beginning at <paramref name="start"/>.</summary>
+        public static RiseTransitSetResult CalculateWithStatus(
+            CelestialBody body,
+            Moment start,
+            Degrees latitude,
+            Degrees longitude,
+            Degrees? horizonAltitude = null) =>
+            CalculateWithStatus(body, start, start.AddHours(24), latitude, longitude, horizonAltitude);
+
+        private static RiseTransitSetResult CalculateCore(
             Moment start,
             Moment end,
             double latitudeDegrees,
@@ -160,6 +217,8 @@ namespace SquareWidget.Astronomy.Core.Calculators
 
             double previousResidual = double.NaN;
             double previousJde = double.NaN;
+            double minimumResidual = double.PositiveInfinity;
+            double maximumResidual = double.NegativeInfinity;
             double[] signedHourAngles = new double[sampleJde.Length];
 
             for (int i = 0; i < sampleJde.Length; i++)
@@ -169,11 +228,14 @@ namespace SquareWidget.Astronomy.Core.Calculators
                 (double altitude, double hourAngle) = CalculateAltitudeAndHourAngle(
                     candidate, coordinates, latitudeDegrees, longitudeDegrees);
                 double horizon = horizonAt(candidate);
+                double altitudeResidualAtCandidate = altitude - horizon;
+                minimumResidual = Math.Min(minimumResidual, altitudeResidualAtCandidate);
+                maximumResidual = Math.Max(maximumResidual, altitudeResidualAtCandidate);
                 signedHourAngles[i] = hourAngle;
 
                 if (i > 0)
                 {
-                    double altitudeResidual = altitude - horizon;
+                    double altitudeResidual = altitudeResidualAtCandidate;
                     Func<double, double> residual = jde => ResolveAltitudeResidual(
                         coordinatesAt, horizonAt, new Moment(jde), latitudeDegrees, longitudeDegrees);
                     FindAltitudeRoots(previousJde, sampleJde[i], previousResidual, altitudeResidual,
@@ -224,10 +286,24 @@ namespace SquareWidget.Astronomy.Core.Calculators
             Deduplicate(setRoots);
             Deduplicate(transitRoots);
 
-            return new RiseTransitSetTimes(
-                FirstInWindow(riseRoots, startJde, endJde),
-                FirstInWindow(transitRoots, startJde, endJde),
-                FirstInWindow(setRoots, startJde, endJde));
+            Moment? rise = FirstInWindow(riseRoots, startJde, endJde);
+            Moment? transit = FirstInWindow(transitRoots, startJde, endJde);
+            Moment? set = FirstInWindow(setRoots, startJde, endJde);
+
+            HorizonCrossingState state = HorizonCrossingState.Normal;
+            if (rise == null && set == null)
+            {
+                if (minimumResidual >= 0.0)
+                {
+                    state = HorizonCrossingState.Circumpolar;
+                }
+                else if (maximumResidual < 0.0)
+                {
+                    state = HorizonCrossingState.NeverRises;
+                }
+            }
+
+            return new RiseTransitSetResult(state, rise, transit, set);
         }
 
         private static void ValidateInputs(

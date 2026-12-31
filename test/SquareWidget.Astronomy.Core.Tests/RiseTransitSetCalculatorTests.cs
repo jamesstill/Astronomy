@@ -32,6 +32,65 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.InRange(times.Set.Value.Hour, 17, 19);
         }
 
+        [Theory]
+        [InlineData(6, 21, HorizonCrossingState.Circumpolar)]
+        [InlineData(12, 21, HorizonCrossingState.NeverRises)]
+        public void HighLatitudeSun_ClassifiesNoCrossingsAndRetainsTransit(
+            int month, int day, HorizonCrossingState expectedState)
+        {
+            Moment start = new(2024, month, day, 0, 0);
+            CelestialBody body = CelestialBody.FromSun(start);
+
+            RiseTransitSetResult result = RiseTransitSetCalculator.CalculateWithStatus(
+                body, start, new Degrees(80), new Degrees(0));
+
+            Assert.Equal(expectedState, result.State);
+            Assert.Null(result.Rise);
+            Assert.Null(result.Set);
+            Assert.NotNull(result.Transit);
+            Assert.Equal(new RiseTransitSetTimes(result.Rise, result.Transit, result.Set), result.Times);
+        }
+
+        [Fact]
+        public void ObservationOverload_ClassifiesNeverRisesAtCustomThreshold()
+        {
+            Moment start = new(2024, 3, 20, 0, 0);
+            EquatorialCoordinates coordinates = new(
+                new SexagesimalAngle(20), new RightAscension(0), new Degrees(23.4));
+
+            RiseTransitSetResult result = RiseTransitSetCalculator.CalculateWithStatus(
+                _ => new BodyObservation(coordinates),
+                new Degrees(89),
+                start,
+                new Degrees(0),
+                new Degrees(0));
+
+            Assert.Equal(HorizonCrossingState.NeverRises, result.State);
+            Assert.Null(result.Rise);
+            Assert.Null(result.Set);
+            Assert.NotNull(result.Transit);
+        }
+
+        [Fact]
+        public void Moon_RiseAtWindowStartIsIncludedAndAtWindowEndIsExcluded()
+        {
+            Moment dayStart = new(2024, 1, 15, 0, 0);
+            CelestialBody body = CelestialBody.FromMoon(dayStart);
+            RiseTransitSetTimes day = RiseTransitSetCalculator.Calculate(
+                body, dayStart, new Degrees(51.4778), new Degrees(-0.0005));
+            Assert.NotNull(day.Rise);
+
+            Moment rise = day.Rise.Value;
+            RiseTransitSetResult startsAtRise = RiseTransitSetCalculator.CalculateWithStatus(
+                body, rise, rise.AddHours(10.0 / 60.0), new Degrees(51.4778), new Degrees(-0.0005));
+            RiseTransitSetResult endsAtRise = RiseTransitSetCalculator.CalculateWithStatus(
+                body, rise.AddHours(-10.0 / 60.0), rise, new Degrees(51.4778), new Degrees(-0.0005));
+
+            Assert.NotNull(startsAtRise.Rise);
+            Assert.True(startsAtRise.Rise.Value.JDE >= rise.JDE);
+            Assert.Null(endsAtRise.Rise);
+        }
+
         [Fact]
         public void Moon_ReturnsAllEventsWithin24HourWindow()
         {
