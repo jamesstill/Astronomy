@@ -229,8 +229,11 @@ namespace SquareWidget.Astronomy.Core.Calculators
                     candidate, coordinates, latitudeDegrees, longitudeDegrees);
                 double horizon = horizonAt(candidate);
                 double altitudeResidualAtCandidate = altitude - horizon;
-                minimumResidual = Math.Min(minimumResidual, altitudeResidualAtCandidate);
-                maximumResidual = Math.Max(maximumResidual, altitudeResidualAtCandidate);
+                if (sampleJde[i] < endJde)
+                {
+                    minimumResidual = Math.Min(minimumResidual, altitudeResidualAtCandidate);
+                    maximumResidual = Math.Max(maximumResidual, altitudeResidualAtCandidate);
+                }
                 signedHourAngles[i] = hourAngle;
 
                 if (i > 0)
