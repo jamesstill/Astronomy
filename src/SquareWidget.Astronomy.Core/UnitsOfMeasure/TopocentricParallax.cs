@@ -11,6 +11,7 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
         /// <summary>
         /// Convert geocentric equatorial coordinates to topocentric equatorial coordinates.
         /// Horizontal parallax specifies the object's distance; observer longitude is east-positive.
+        /// Uses Greenwich mean sidereal time for mean coordinates.
         /// </summary>
         public static EquatorialCoordinates ToTopocentric(
             EquatorialCoordinates geocentric,
@@ -18,7 +19,30 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             Degrees latitude,
             Degrees longitude,
             double elevationMeters,
-            Degrees horizontalParallax)
+            Degrees horizontalParallax) =>
+            ToTopocentric(geocentric, moment, latitude, longitude, elevationMeters, horizontalParallax, false);
+
+        /// <summary>
+        /// Convert apparent geocentric equatorial coordinates to topocentric coordinates
+        /// using Greenwich apparent sidereal time. Observer longitude is east-positive.
+        /// </summary>
+        public static EquatorialCoordinates ToTopocentricApparent(
+            EquatorialCoordinates geocentric,
+            Moment moment,
+            Degrees latitude,
+            Degrees longitude,
+            double elevationMeters,
+            Degrees horizontalParallax) =>
+            ToTopocentric(geocentric, moment, latitude, longitude, elevationMeters, horizontalParallax, true);
+
+        private static EquatorialCoordinates ToTopocentric(
+            EquatorialCoordinates geocentric,
+            Moment moment,
+            Degrees latitude,
+            Degrees longitude,
+            double elevationMeters,
+            Degrees horizontalParallax,
+            bool apparent)
         {
             double latitudeDegrees = latitude;
             double longitudeDegrees = longitude;
@@ -80,7 +104,8 @@ namespace SquareWidget.Astronomy.Core.UnitsOfMeasure
             double rhoSinPhi = earthPolarToEquatorialRadiusRatio * Math.Sin(u) + heightRatio * Math.Sin(phi);
             double rhoCosPhi = Math.Cos(u) + heightRatio * Math.Cos(phi);
 
-            double localSiderealTime = (double)new SiderealTime(moment).GreenwichMean
+            SiderealTime siderealTime = new(moment);
+            double localSiderealTime = (double)(apparent ? siderealTime.GreenwichApparent : siderealTime.GreenwichMean)
                 * (Math.PI / 180.0) + longitudeDegrees * (Math.PI / 180.0);
 
             double hourAngle = localSiderealTime - alpha;

@@ -396,15 +396,13 @@ namespace SquareWidget.Astronomy.Core.Tests
         }
 
         [Fact]
-        public void ObservationOverload_UsesPerMomentPositionsAndCustomHorizon()
+        public void ObservationOverload_UsesCustomHorizon()
         {
             Moment start = new(2024, 3, 20, 0, 0);
             EquatorialCoordinates coordinates = new(
                 new SexagesimalAngle(0.0), new RightAscension(0.0), new Degrees(23.4));
-            HashSet<double> observedMoments = new();
             BodyObservation ObserveAt(Moment moment)
             {
-                observedMoments.Add(moment.JDE);
                 return new BodyObservation(coordinates);
             }
 
@@ -426,8 +424,25 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.NotNull(geometric.Transit);
             Assert.NotNull(geometric.Set);
             Assert.NotNull(raisedHorizon.Rise);
-            Assert.True(observedMoments.Count > 100);
             Assert.True(Math.Abs((raisedHorizon.Rise.Value.JDE - geometric.Rise.Value.JDE) * 86400) > 60);
+        }
+
+        [Fact]
+        public void ObservationOverload_RefinesUsingPositionsAtEachMoment()
+        {
+            Moment start = new(2024, 3, 20, 0, 0);
+            Moment expectedTransit = new(2024, 3, 20, 6, 3, 17);
+            double targetRightAscension = (double)new SiderealTime(expectedTransit).GreenwichApparent;
+            BodyObservation ObserveAt(Moment moment) => new(new EquatorialCoordinates(
+                new SexagesimalAngle(0),
+                new RightAscension(targetRightAscension + 5.0 * (moment.JDE - expectedTransit.JDE) * 24.0),
+                new Degrees(23.4)));
+
+            RiseTransitSetTimes times = RiseTransitSetCalculator.Calculate(
+                ObserveAt, new Degrees(0), start, new Degrees(0), new Degrees(0));
+
+            Assert.NotNull(times.Transit);
+            Assert.InRange(Math.Abs((times.Transit.Value.JDE - expectedTransit.JDE) * 86400), 0, 1);
         }
 
         [Fact]
@@ -455,6 +470,39 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.NotNull(geocentric.Rise);
             Assert.NotNull(topocentric.Rise);
             Assert.True(Math.Abs((topocentric.Rise.Value.JDE - geocentric.Rise.Value.JDE) * 86400) > 10);
+        }
+
+        [Fact]
+        public void ObservationOverload_UsesApparentSiderealTimeForParallax()
+        {
+            Moment start = new(2000, 1, 1, 0, 0);
+            EquatorialCoordinates coordinates = new(
+                new SexagesimalAngle(20), new RightAscension(120), new Degrees(23.4));
+            Degrees latitude = new(45);
+            Degrees longitude = new(0);
+            Degrees parallax = new(30);
+
+            RiseTransitSetTimes actual = RiseTransitSetCalculator.Calculate(
+                _ => new BodyObservation(coordinates, parallax),
+                new Degrees(0), start, latitude, longitude);
+            RiseTransitSetTimes expected = RiseTransitSetCalculator.Calculate(
+                moment => new BodyObservation(TopocentricParallax.ToTopocentricApparent(
+                    coordinates, moment, latitude, longitude, 0, parallax)),
+                new Degrees(0), start, latitude, longitude);
+            RiseTransitSetTimes mean = RiseTransitSetCalculator.Calculate(
+                moment => new BodyObservation(TopocentricParallax.ToTopocentric(
+                    coordinates, moment, latitude, longitude, 0, parallax)),
+                new Degrees(0), start, latitude, longitude);
+
+            Assert.NotNull(actual.Rise);
+            Assert.NotNull(expected.Rise);
+            Assert.NotNull(mean.Rise);
+            Assert.Equal(expected.Rise.Value.JDE, actual.Rise.Value.JDE);
+            Assert.Equal(expected.Transit?.JDE, actual.Transit?.JDE);
+            Assert.Equal(expected.Set?.JDE, actual.Set?.JDE);
+            Assert.True(mean.Rise?.JDE != actual.Rise?.JDE
+                || mean.Transit?.JDE != actual.Transit?.JDE
+                || mean.Set?.JDE != actual.Set?.JDE);
         }
 
         [Fact]

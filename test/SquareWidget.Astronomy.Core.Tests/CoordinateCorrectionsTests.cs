@@ -122,6 +122,25 @@ namespace SquareWidget.Astronomy.Core.Tests
             Assert.True(largerShift > smallerShift);
         }
 
+        [Fact]
+        public void TopocentricParallax_ApparentCoordinatesUseApparentSiderealTime()
+        {
+            Moment moment = new(2024, 1, 1, 0, 0);
+            SiderealTime siderealTime = new(moment);
+            double rightAscension = (double)siderealTime.GreenwichApparent - 90.0;
+            EquatorialCoordinates geocentric = new(
+                new SexagesimalAngle(0.0), new RightAscension(rightAscension), new Degrees(23.4));
+
+            EquatorialCoordinates apparent = TopocentricParallax.ToTopocentricApparent(
+                geocentric, moment, new Degrees(0), new Degrees(0), 0, new Degrees(30));
+            EquatorialCoordinates mean = TopocentricParallax.ToTopocentric(
+                geocentric, moment, new Degrees(0), new Degrees(0), 0, new Degrees(30));
+
+            double correction = Math.Atan2(-0.5, 1) * 180 / Math.PI;
+            Assert.Equal(correction, SignedAngleDifference(apparent.α.ToDecimalDegrees(), rightAscension), 10);
+            Assert.True(Math.Abs(SignedAngleDifference(apparent.α.ToDecimalDegrees(), mean.α.ToDecimalDegrees())) > 0.00001);
+        }
+
         [Theory]
         [InlineData(-90.01, 0.0, 0.0, 0.1)]
         [InlineData(90.01, 0.0, 0.0, 0.1)]

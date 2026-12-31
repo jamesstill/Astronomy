@@ -83,7 +83,7 @@ It is necessary to have units of measure for celestial calculations and to be ab
 
 `AtmosphericRefraction` applies Bennett's deterministic altitude correction to `HorizontalCoordinates`, preserving azimuth and obliquity. It accepts observed altitudes from -1° through 90° (correction tapers to zero near the zenith), pressure from 0 to 1200 hPa, and temperatures above absolute zero.
 
-`TopocentricParallax.ToTopocentric` adjusts geocentric `EquitorialCoordinates` using a `Moment`, observer latitude and east-positive longitude, elevation in meters, and the object's horizontal parallax. It uses Greenwich mean sidereal time and an Earth ellipsoid approximation. Both transformations return coordinate values and do not maintain observing state.
+`TopocentricParallax.ToTopocentric` adjusts mean geocentric `EquitorialCoordinates` using a `Moment`, observer latitude and east-positive longitude, elevation in meters, and the object's horizontal parallax. It uses Greenwich mean sidereal time and an Earth ellipsoid approximation. Use `TopocentricParallax.ToTopocentricApparent` for apparent coordinates; it uses Greenwich apparent sidereal time. Both transformations return coordinate values and do not maintain observing state.
 
 Longitude is east-positive: USNO-style west longitude must be entered as `new SexigesimalAngle(-77, 3, 56)`.
 
@@ -474,7 +474,7 @@ Console.WriteLine($"Apparent RA/Dec: {apparentEquatorial.α}, {apparentEquatoria
 SexigesimalAngle latitude = new(38, 55, 17);
 SexigesimalAngle longitude = new(-77, 3, 56); // east-positive, so negative is west
 
-EquitorialCoordinates topocentric = TopocentricParallax.ToTopocentric(
+EquitorialCoordinates topocentric = TopocentricParallax.ToTopocentricApparent(
     moon.ApparentEquitorialCoordinates,
     moment,
     latitude.ToDegrees(),

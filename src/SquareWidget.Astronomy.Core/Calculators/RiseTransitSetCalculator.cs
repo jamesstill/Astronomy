@@ -97,7 +97,7 @@ namespace SquareWidget.Astronomy.Core.Calculators
                     ValidateCoordinates(coordinates);
 
                     return observation.HorizontalParallax.HasValue
-                        ? TopocentricParallax.ToTopocentric(
+                        ? TopocentricParallax.ToTopocentricApparent(
                             coordinates,
                             moment,
                             latitude,
