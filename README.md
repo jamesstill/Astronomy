@@ -83,7 +83,7 @@ It is necessary to have units of measure for celestial calculations and to be ab
 
 `AtmosphericRefraction` applies Bennett's deterministic altitude correction to `HorizontalCoordinates`, preserving azimuth and obliquity. It accepts observed altitudes from -1° through 90° (correction tapers to zero near the zenith), pressure from 0 to 1200 hPa, and temperatures above absolute zero.
 
-`TopocentricParallax.ToTopocentric` adjusts geocentric `EquitorialCoordinates` using a `Moment`, observer latitude and east-positive longitude, elevation in meters, and the object's horizontal parallax. It uses Greenwich mean sidereal time and an Earth ellipsoid approximation. Both transformations return coordinate values and do not maintain observing state.
+`TopocentricParallax.ToTopocentric` adjusts mean geocentric `EquitorialCoordinates` using a `Moment`, observer latitude and east-positive longitude, elevation in meters, and the object's horizontal parallax. It uses Greenwich mean sidereal time and an Earth ellipsoid approximation. Use `TopocentricParallax.ToTopocentricApparent` for apparent coordinates; it uses Greenwich apparent sidereal time. Both transformations return coordinate values and do not maintain observing state.
 
 Longitude is east-positive: USNO-style west longitude must be entered as `new SexigesimalAngle(-77, 3, 56)`.
 
@@ -323,6 +323,24 @@ R: 1.4962191891309637
 ## Calculators
 Calculators are standalone static classes used to compute an output. All calculators have a method `Calculate` that expect one or more arguments and when called return the calculated results.
 
+### Rise, Transit, and Set Calculator
+`RiseTransitSetCalculator` accepts a `CelestialBody` for convenient Sun, Moon, and planet calculations. It returns the first events within a half-open UTC interval `[start, end)`; events outside the interval, including circumpolar rise or set events, are `null`. Defaults use Meeus's apparent horizon conventions: -0.8333 degrees for the Sun, `0.7275 * horizontalParallax - 0.5667` degrees for the Moon, and -0.5667 degrees for planets. Supply `horizonAltitude` to override the default.
+
+For caller-defined ephemerides and thresholds, pass an observation function that returns geocentric apparent equatorial coordinates and optional horizontal parallax. A supplied parallax applies topocentric correction using the observer's latitude, longitude, and optional elevation. The caller chooses `defaultHorizonAltitude` (0 degrees for geometric crossings or about -0.5667 degrees for standard refraction); `horizonAltitude` can override it to include a custom refraction or semidiameter convention. The observation function is evaluated repeatedly at candidate UTC moments and should return the position for the requested moment.
+
+```csharp
+RiseTransitSetTimes events = RiseTransitSetCalculator.Calculate(
+    moment => new BodyObservation(
+        GetGeocentricApparentCoordinates(moment),
+        GetHorizontalParallax(moment)),
+    new Degrees(-0.5667),
+    start,
+    end,
+    latitude,
+    longitude,
+    elevationMeters: 1200);
+```
+
 ### Nutation Calculator
 The Nutation Calculator returns the Earth's nutation components for a given `DateTime`. The algorithm uses periodic terms taken from the [IAU SOFA](https://iausofa.org) system.
 ```
@@ -456,7 +474,7 @@ Console.WriteLine($"Apparent RA/Dec: {apparentEquatorial.α}, {apparentEquatoria
 SexigesimalAngle latitude = new(38, 55, 17);
 SexigesimalAngle longitude = new(-77, 3, 56); // east-positive, so negative is west
 
-EquitorialCoordinates topocentric = TopocentricParallax.ToTopocentric(
+EquitorialCoordinates topocentric = TopocentricParallax.ToTopocentricApparent(
     moon.ApparentEquitorialCoordinates,
     moment,
     latitude.ToDegrees(),
